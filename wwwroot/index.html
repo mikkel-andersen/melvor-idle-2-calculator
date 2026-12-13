@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melvor Idle 2 Calculator</title>
+<style>
+  :root {
+    --bg: #14161b; --panel: #1c1f26; --panel2: #232731; --line: #2e333f;
+    --text: #e6e8ee; --muted: #9aa1b2; --accent: #5fb3f9; --good: #5ccf8a; --warn: #f2b84b; --bad: #ef6b6b;
+    --bar: #2b303b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .right { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; }
+  .dot.stale { background: var(--warn); } .dot.err { background: var(--bad); }
+  nav { display: flex; gap: 2px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { background: none; border: 0; color: var(--muted); padding: 11px 14px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  nav button:hover { color: var(--text); }
+  nav button.on { color: var(--text); border-bottom-color: var(--accent); }
+  main { padding: 20px 24px 60px; max-width: 1280px; margin: 0 auto; }
+  section { display: none; } section.on { display: block; }
+  h2 { font-size: 15px; margin: 22px 0 10px; font-weight: 650; }
+  h2:first-child { margin-top: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .card .k { color: var(--muted); font-size: 12px; }
+  .card .v { font-size: 20px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .card .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .sk { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+  .sk:hover { border-color: var(--accent); }
+  .sk .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .sk .lv { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--bar); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 550; font-size: 12px; background: var(--panel2); cursor: pointer; user-select: none; white-space: nowrap; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #20242c; }
+  .tbl-wrap { overflow-x: auto; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .col { flex: 1 1 360px; min-width: 0; }
+  label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  input, select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; width: 100%; }
+  input:focus, select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+  .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .radio { display: flex; gap: 14px; align-items: center; grid-column: 1 / -1; color: var(--text); }
+  .radio label { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 13px; margin: 0; cursor: pointer; }
+  .radio input { width: auto; }
+  .result { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tip { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .tip.good { border-left-color: var(--good); } .tip.warn { border-left-color: var(--warn); } .tip.bad { border-left-color: var(--bad); }
+  .tip b { display: block; margin-bottom: 3px; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 12px; margin: 2px 4px 2px 0; }
+  button.btn { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button.btn:hover { border-color: var(--accent); }
+  .err { background: #3a1f22; border: 1px solid var(--bad); padding: 14px; border-radius: 8px; }
+  .search { max-width: 280px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+  .tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 11px; margin-left: 6px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.warn { color: var(--warn); border-color: #5a4a26; } .tag.bad { color: var(--bad); border-color: #5a2a2a; } .tag.good { color: var(--good); border-color: #24503a; }
+  tr.plan-row { cursor: pointer; } tr.plan-row.open td { background: #20242c; }
+  tr.plan-detail > td { background: var(--bg); padding: 14px; }
+  tr.dim td { color: var(--muted); }
+  .controls { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  .controls label { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 13px; margin: 0; cursor: pointer; }
+  .controls input[type=radio], .controls input[type=checkbox] { width: auto; }
+  @media (max-width: 600px) { main { padding: 14px; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Melvor Idle 2 Calculator</h1>
+  <span class="sub" id="hdrSub">Reading save…</span>
+  <div class="right">
+    <select id="saveSel" style="width:auto;display:none"></select>
+    <span><span class="dot" id="dot"></span> <span id="status">—</span></span>
+    <button class="btn" id="reload">Reload now</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-t="overview" class="on">Overview</button>
+  <button data-t="skills">Skills</button>
+  <button data-t="plan">XP planner</button>
+  <button data-t="money">Money</button>
+  <button data-t="db">Database</button>
+  <button data-t="sim">Combat sim</button>
+  <button data-t="calc">Calculator</button>
+  <button data-t="prio">What to prioritise</button>
+  <button data-t="combat">Combat</button>
+  <button data-t="stats">Statistics</button>
+</nav>
+<main>
+  <div id="error"></div>
+  <section id="overview" class="on"></section>
+  <section id="skills"></section>
+  <section id="plan"></section>
+  <section id="money"></section>
+  <section id="db"></section>
+  <section id="sim"></section>
+  <section id="calc"></section>
+  <section id="prio"></section>
+  <section id="combat"></section>
+  <section id="stats"></section>
+</main>
+
+<script>
+// ---------- XP curve (read from the game's StandardExperienceTable) ----------
+// xp(L) = floor( 0.25 * sum_{i=1}^{L-1} floor(i + 300 * 2^(i/7)) )
+const MAX_LEVEL = 120;
+const XP = [0, 0];
+{ let sum = 0; for (let i = 1; i <= MAX_LEVEL + 1; i++) { sum += Math.floor(i + 300 * Math.pow(2, i / 7)); XP[i + 1] = Math.floor(sum / 4); } }
+const xpFor = l => XP[Math.max(1, Math.min(l, MAX_LEVEL + 1))];
+function levelOf(xp) { let l = 1; while (l < MAX_LEVEL && xp >= XP[l + 1]) l++; return l; }
+
+const COMBAT = ['Attack', 'Strength', 'Defence', 'Ranged', 'Magic', 'Hitpoints', 'Prayer', 'Slayer'];
+const PASSIVE = ['Farming', 'Ranching'];
+
+// ---------- formatting ----------
+const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const fmt = n => n == null || !isFinite(n) ? '—' : nf.format(n);
+const pct = n => !isFinite(n) ? '—' : nf1.format(n * 100) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const human = id => esc(String(id).replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2'));
+function dur(ms) {
+  if (ms == null || !isFinite(ms)) return '—';
+  if (ms <= 0) return 'done';
+  let s = Math.round(ms / 1000);
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  if (d > 365) return nf1.format(d / 365) + ' years';
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}h ${m}m`;
+  if (m) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+function ago(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  return new Date(iso).toLocaleString();
+}
+
+// ---------- state ----------
+let save = null, skills = [], selectedFile = null;
+const calcState = { skill: null, target: null, mode: 'rate', rate: '', xpPer: '', secPer: '' };
+
+function statsOf(comp) { return (save.statistics && save.statistics[comp]) || { scalars: {}, maps: {} }; }
+function scalar(comp, name) { const v = statsOf(comp).scalars[name]; return v == null ? null : v; }
+
+function buildSkills() {
+  const combatTime = scalar('Combat', 'CombatTotalTimeSpent');
+  skills = save.skills.map(s => {
+    const xp = s.xp, level = levelOf(xp);
+    const cur = xpFor(level), next = xpFor(level + 1);
+    const isCombat = COMBAT.includes(s.id);
+    let timeMs = isCombat ? combatTime : scalar(s.id, s.id + 'TotalTimeSpent');
+    if (!timeMs || timeMs < 60000) timeMs = null;
+    const rate = timeMs && xp > 0 ? xp / (timeMs / 3600000) : null;   // lifetime avg XP/h
+    const sc = statsOf(s.id).scalars;
+    const actKey = Object.keys(sc).find(k => /Actions$/.test(k) && sc[k] > 0);
+    const actions = actKey ? sc[actKey] : null;
+    return {
+      id: s.id, xp, level, cur, next,
+      progress: level >= MAX_LEVEL ? 1 : (xp - cur) / (next - cur),
+      toNext: Math.max(0, next - xp), isCombat, passive: PASSIVE.includes(s.id),
+      timeMs, rate, actions,
+      xpPerAction: actions ? xp / actions : null,
+      msPerAction: actions && timeMs ? timeMs / actions : null,
+    };
+  });
+}
+
+// ---------- load ----------
+async function load() {
+  const dot = document.getElementById('dot'), st = document.getElementById('status');
+  if (!location.protocol.startsWith('http')) {
+    dot.className = 'dot err'; st.textContent = 'not running from the app';
+    document.getElementById('error').innerHTML = `<div class="err"><b>This page was opened as a file, so it can't read your save.</b><br>Start <b>MelvorCalc.exe</b> (in the app folder). It opens the calculator at <a style="color:var(--accent)" href="http://localhost:5178/">http://localhost:5178/</a>.</div>`;
+    return;
+  }
+  try {
+    const res = await fetch('/api/save' + (selectedFile ? '?file=' + encodeURIComponent(selectedFile) : ''));
+    const j = await res.json();
+    if (j.error) throw new Error(j.error);
+    const changed = !save || save.fileModified !== j.fileModified || save.file !== j.file;
+    save = j;
+    document.getElementById('error').innerHTML = '';
+    dot.className = 'dot';
+    st.textContent = 'save from ' + ago(j.header.savedAt || j.fileModified) + ' · checked ' + new Date().toLocaleTimeString();
+    fillSaveSelect();
+    if (changed) { buildSkills(); renderAll(); }
+  } catch (e) {
+    dot.className = 'dot err';
+    st.textContent = 'read failed';
+    document.getElementById('error').innerHTML = `<div class="err"><b>Could not read the save.</b><br>${esc(e.message)}<br><span class="muted small">Is the calculator program still running? It retries every 30 seconds.</span></div>`;
+  }
+}
+function fillSaveSelect() {
+  const sel = document.getElementById('saveSel');
+  if (!save.saves || save.saves.length < 2) { sel.style.display = 'none'; return; }
+  sel.style.display = '';
+  sel.innerHTML = save.saves.map(s => `<option value="${esc(s.name)}" ${s.name === save.file ? 'selected' : ''}>${esc(s.name.replace(/^save_/, '').slice(0, 8))} · ${new Date(s.modified).toLocaleDateString()}</option>`).join('');
+}
+
+function renderAll() {
+  const h = save.header;
+  document.getElementById('hdrSub').textContent = `${h.characterName} · ${h.activity} at ${h.location}`;
+  renderOverview(); renderSkills(); renderPlan(); renderMoney(); renderDb(); renderSim(); renderCalc(); renderPrio(); renderCombat(); renderStats();
+}
+
+// ---------- Overview ----------
+function renderOverview() {
+  const totalLevel = skills.reduce((a, s) => a + s.level, 0);
+  const totalXp = skills.reduce((a, s) => a + s.xp, 0);
+  const cs = statsOf('CharacterStatistics').scalars;
+  const w = save.wallet || {};
+  const cards = [
+    ['Total level', fmt(totalLevel), `${skills.length} skills`],
+    ['Total XP', fmt(totalXp), ''],
+    ['Playtime', dur(cs.TotalPlaytime), `online ${dur(cs.OnlinePlaytime)} · offline ${dur(cs.OfflinePlaytime)}`],
+    ['Idle (nothing running)', dur(cs.TotalNothingTime), cs.TotalPlaytime ? pct(cs.TotalNothingTime / cs.TotalPlaytime) + ' of playtime' : ''],
+    ...Object.entries(w).map(([k, v]) => [human(k), fmt(v), '']),
+    ['Currently', esc(save.header.activity), esc(save.header.location)],
+  ];
+  document.getElementById('overview').innerHTML = `
+    <div class="cards">${cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('')}</div>
+    <h2>Skills <span class="muted small">— click one to open it in the calculator</span></h2>
+    <div class="skills">${[...skills].sort((a, b) => b.level - a.level || b.xp - a.xp).map(s => `
+      <div class="sk" data-skill="${esc(s.id)}">
+        <div class="top"><span>${human(s.id)}</span><span class="lv">${s.level}</span></div>
+        <div class="bar"><i style="width:${(s.progress * 100).toFixed(1)}%"></i></div>
+        <div class="muted small" style="margin-top:4px">${fmt(s.toNext)} XP to ${s.level + 1}${s.rate ? ' · ~' + dur(s.toNext / s.rate * 3600000) : ''}</div>
+      </div>`).join('')}</div>
+    <p class="muted small">Save file: ${esc(save.file)} · saved ${esc(new Date(save.header.savedAt || save.fileModified).toLocaleString())}. Times use your lifetime average XP/hour for each skill.</p>`;
+}
+
+// ---------- Skills table ----------
+let skillSort = { key: 'level', dir: -1 };
+function renderSkills() {
+  const cols = [
+    ['id', 'Skill', s => human(s.id)],
+    ['level', 'Level', s => s.level, 'n'],
+    ['xp', 'XP', s => fmt(s.xp), 'n'],
+    ['progress', 'Progress', s => `<div class="bar" style="min-width:90px"><i style="width:${(s.progress * 100).toFixed(1)}%"></i></div>`],
+    ['toNext', 'XP to next', s => fmt(s.toNext), 'n'],
+    ['rate', 'Avg XP/h', s => s.rate ? fmt(s.rate) : '<span class="muted">—</span>', 'n'],
+    ['eta', 'Time to next', s => s.rate ? dur(s.toNext / s.rate * 3600000) : '<span class="muted">—</span>', 'n'],
+    ['to99', 'XP to 99', s => s.xp >= xpFor(99) ? '✓' : fmt(xpFor(99) - s.xp), 'n'],
+    ['timeMs', 'Time trained', s => s.isCombat ? '<span class="muted">combat</span>' : dur(s.timeMs), 'n'],
+  ];
+  const val = (s, k) => k === 'eta' ? (s.rate ? s.toNext / s.rate : Infinity) : k === 'to99' ? xpFor(99) - s.xp : k === 'id' ? s.id : (s[k] ?? -1);
+  const rows = [...skills].sort((a, b) => { const x = val(a, skillSort.key), y = val(b, skillSort.key); return (x > y ? 1 : x < y ? -1 : 0) * skillSort.dir; });
+  document.getElementById('skills').innerHTML = `
+    <div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th class="${c[3] || ''}" data-sort="${c[0]}">${c[1]}${skillSort.key === c[0] ? (skillSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(s => `<tr class="sk-row" data-skill="${esc(s.id)}" style="cursor:pointer">${cols.map(c => `<td class="${c[3] || ''}">${c[2](s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="muted small">Avg XP/h = lifetime XP ÷ time spent in that skill, from your save's statistics. It includes your early, slower levels, so your current rate is likely higher. Combat skills share combat time between them. Farming and Ranching are passive, so they have no rate. Click a row to open it in the calculator.</p>`;
+}
+
+// ---------- XP planner ----------
+// Recipes, intervals and XP come from the game's own data, which the app reads from Melvor2.exe.
+// The formulas below are the game's (from GamesByMalcs.Melvor2.dll). Your bonuses (toolbelt, worn gear,
+// mastery guild ranks, pets, shop upgrades, Astrology nodes, a lit bonfire) come from your save.
+let GD = null, gdError = null;
+const planState = { mode: 'gather', unknown: false, bonuses: true, open: null, target: {} };
+const PLAN_SKILLS = ['Woodcutting', 'Fishing', 'Mining', 'Thieving', 'Agility', 'Astrology', 'Firemaking', 'Cooking',
+  'Smithing', 'Fletching', 'Crafting', 'Runecrafting', 'Herblore', 'Beastcrafting'];
+const PLAN_NOT_COVERED = { Hunting: 'Not covered yet.', Farming: 'Passive: crops grow on timers. Not covered yet.', Ranching: 'Passive: animals grow on timers. Not covered yet.' };
+
+async function loadGameData() {
+  if (!location.protocol.startsWith('http')) return;
+  try {
+    const j = await (await fetch('/api/gamedata')).json();
+    if (j.error) throw new Error(j.error);
+    GD = j;
+    GD.bySkill = {}; GD.producers = {};
+    for (const a of GD.actions) {
+      (GD.bySkill[a.skill] ||= []).push(a);
+      if (['woodcutting', 'mining', 'fishing', 'craft'].includes(a.kind))
+        for (const o of a.outputs || []) if (o.qty > 0) (GD.producers[o.item] ||= []).push(a);
+    }
+  } catch (e) { gdError = e.message; }
+  if (save) { renderPlan(); renderMoney(); renderDb(); renderSim(); }
+}
+const itemName = id => esc((GD.items && GD.items[id]) || String(id).replace(/([a-z])([A-Z0-9])/g, '$1 $2'));
+const tk = ms => Math.max(1, Math.round(ms / GD.tickMs)) * GD.tickMs;   // every interval snaps to 1/60 s ticks
+
+// Agility techniques have their own XP curve (AgilityTechniqueExperienceTable).
+const C_T = Math.pow(2, 1260 / 4095);
+const techXp = l => l < 1 ? 0 : Math.floor((l * l - l + 600 * ((Math.pow(2, l / 3.25) - C_T) / (C_T - 1))) / 6);
+function techLevel(xp, cap) { let l = 1; while (l < (cap || 99) && techXp(l + 1) <= xp) l++; return l; }
+
+function playerCtx(over) {
+  const lv = {};
+  for (const s of skills) lv[s.id] = s.level;
+  Object.assign(lv, over);
+  const tech = {};
+  for (const [id, xp] of Object.entries(save.techniques || {})) tech[id] = techLevel(xp, GD.techniques[id] && GD.techniques[id].cap);
+  return { lv, tech };
+}
+function statCount(stat, item) {
+  for (const c of Object.values(save.statistics || {})) { const m = c.maps && c.maps[stat]; if (m) return m[item] || 0; }
+  return 0;
+}
+// 'ok', 'level' (skill level too low), 'req' (another requirement we can check is not met), 'unknown' (quests, shop, tools...)
+function access(a, ctx) {
+  if ((ctx.lv[a.skill] || 1) < a.level) return 'level';
+  for (const r of a.reqs) if ((ctx.lv[r.skill] || 1) < r.level) return 'req';
+  for (const r of a.statReqs || []) if (statCount(r.stat, r.item) < r.value) return 'req';
+  return a.otherReqs.length ? 'unknown' : 'ok';
+}
+const usable = (a, ctx) => { const s = access(a, ctx); return s === 'ok' || (s === 'unknown' && planState.unknown); };
+
+// ---------- your bonuses ----------
+// A bonus names a stat ("WoodcuttingAction.PercentInterval"), a value and the objects it is limited to
+// (the skill's component, a category, a recipe...). Like the game's ModifierQuery, a bonus applies when
+// every object it names is part of the action, and all matching values add up.
+let PB = { byStat: {}, list: [], mastery: {} };
+function buildPlayerBonuses() {
+  const B = GD.bonuses, st = save.bonusState || {};
+  const list = [];
+  const add = (arr, src, times = 1) => { for (const b of arr || []) list.push({ ...b, v: b.v * times, src }); };
+  // set bonuses count the pieces in one container (a skill's toolbelt, or your worn gear)
+  const sets = items => { for (const s of B.sets) { const n = s.items.filter(i => items.includes(i)).length; for (const t of s.tiers) if (n >= t.count) add(t.bonuses, `Set: ${s.name} (${t.count} pieces)`); } };
+  for (const items of Object.values(st.toolbelt || {})) { for (const it of items) add(B.tool[it], GD.items[it] || it); sets(items); }
+  for (const it of st.equipment || []) add(B.equip[it], GD.items[it] || it);
+  sets(st.equipment || []);
+  for (const p of st.pets || []) add(B.pets[p], 'Pet: ' + (B.names.pets[p] || p));
+  // shop upgrades stack, each times how many you bought
+  for (const [id, n] of Object.entries(st.shop || {})) if (n > 0) add(B.shop[id], 'Shop: ' + (B.names.shop[id] || id), n);
+  const astro = new Set(st.astrology || []);
+  for (const id of astro) add(B.astrology[id], 'Astrology node ' + id);
+  for (const [id, c] of Object.entries(B.constellations || {})) { const n = c.minor.filter(x => astro.has(x)).length; if (n) add(c.per, `Astrology: ${id} (${n} minor nodes)`, n); }
+  if (st.bonfire && st.bonfire.active) add(B.bonfires[st.bonfire.id], 'Bonfire (lit)');
+  // Mastery guild: completed tasks give points; rank i needs ceil(total * pct_i); bonuses need a rank.
+  const mastery = {};
+  for (const [skill, m] of Object.entries(B.mastery)) {
+    const saved = Object.fromEntries(((st.mastery || {})[skill] || []).map(t => [t.id, t]));
+    let pts = 0, total = 0;
+    for (const t of m.tasks) { total += t.points; if (taskDone(t, saved[t.id])) pts += t.points; }
+    let rank = 0;
+    for (let i = 1; i < m.ranks.length && pts >= Math.ceil(total * m.ranks[i].pct); i++) rank = i;
+    mastery[skill] = { pts, total, rank, name: m.ranks[rank] && m.ranks[rank].name, next: m.ranks[rank + 1] ? Math.ceil(total * m.ranks[rank + 1].pct) : null };
+    for (const b of m.bonuses) {
+      const ri = m.ranks.findIndex(r => r.id === b.rank);
+      if (!b.rank || (ri >= 0 && ri <= rank)) add(b.bonuses, 'Mastery: ' + (ri >= 0 ? m.ranks[ri].name : skill));
+    }
+  }
+  const byStat = {};
+  for (const b of list) {
+    const key = b.s || ({ GlobalPercentXpGained: 'Experience.PercentXPGained', GlobalPercentActionInterval: '*.PercentInterval', GlobalFlatActionInterval: '*.FlatInterval' }[b.g]);
+    if (key) (byStat[key] ||= []).push(b);
+  }
+  PB = { byStat, list, mastery };
+}
+function taskDone(t, s) {
+  if (t.cond) {
+    if (t.cond.type === 'ItemStatistic') return statCount(t.cond.stat, t.cond.item) >= (t.cond.value || 1);
+    if (t.cond.type === 'PetUnlocked') return ((save.bonusState || {}).pets || []).includes(t.cond.pet);
+    return false;
+  }
+  if (!s) return false;
+  return (t.max == null || s.goal === true) && (!t.trigger || s.trigger);
+}
+// Sum of your bonuses to `stat` for an action whose context is `c` ({ key: [ids] }).
+function bsum(stat, c) {
+  if (!planState.bonuses) return 0;
+  let t = 0;
+  const name = stat.slice(stat.indexOf('.') + 1);
+  for (const b of [...(PB.byStat[stat] || []), ...(PB.byStat['*.' + name] || [])]) {
+    let ok = true;
+    if (b.c) for (const k in b.c) { const v = c[k]; if (!v || !v.includes(b.c[k])) { ok = false; break; } }
+    if (ok) t += b.v;
+  }
+  return t;
+}
+const STAT_TYPE = { woodcutting: 'WoodcuttingAction', mining: 'MiningAction', fishing: 'FishingAction', thieving: 'ThievingAction', agility: 'Agility', simple: 'AstrologyAction' };
+const statTypeOf = a => STAT_TYPE[a.kind] || ({ Cooking: 'CookingAction', Firemaking: 'FiremakingAction', Herblore: 'HerbloreAction' }[a.skill] || 'ArtisanAction');
+function actionCtx(a) {
+  const c = { Component: [a.skill + '.Action'], Recipe: [a.id], Category: [a.category], Subcategory: [a.subcategory], Item: (a.outputs || []).slice(0, 1).map(o => o.item) };
+  if (a.kind === 'fishing' || a.kind === 'agility') c.Location = [a.category];
+  if (a.kind === 'thieving') { c.Location = [a.category]; c.RecipeType = [a.type]; }
+  if (a.kind === 'simple') c.Constellation = [a.id];
+  return c;
+}
+const clamp01 = x => Math.min(1, Math.max(0, x));
+// Expected actions to take `n` hit points/steps when each action does 2 instead of 1 with chance s
+// (artisan skip step: not on the last step; thieving skip stage). E[<=0] = 0, E[1] = 1.
+function skipActions(n, s) {
+  const E = [0, 1];
+  for (let h = 2; h <= n; h++) E[h] = 1 + s * E[h - 2] + (1 - s) * E[h - 1];
+  return E[Math.max(0, n)];
+}
+// Woodcutting hits to fell a tree of `hp`: instant cut, weak spot (3 + 10% of max HP), double damage.
+function woodcuttingHits(hp, instant, weak, dbl) {
+  const E = [0];
+  const weakDmg = 3 + Math.floor(0.1 * hp);
+  for (let h = 1; h <= hp; h++) {
+    if (h <= 1) { E[h] = 1; continue; }
+    let rest = 0;
+    for (const [dmg, pr] of [[1, (1 - weak) * (1 - dbl)], [2, (1 - weak) * dbl], [weakDmg, weak * (1 - dbl)], [2 * weakDmg, weak * dbl]])
+      if (pr > 0) rest += pr * E[Math.max(0, h - dmg)];
+    E[h] = 1 + (1 - instant) * rest;
+  }
+  return E[hp];
+}
+
+// One completed action: time (ms, failures included), XP, items used and made — with your bonuses.
+function baseRate(a, ctx) {
+  const L = ctx.lv[a.skill] || 1;
+  const T = statTypeOf(a), c = actionCtx(a);
+  const S = n => bsum(T + '.' + n, c);
+  const ivlA = base => Math.floor((base + S('FlatInterval')) * (1 + S('PercentInterval')));   // (base + flat) * (1 + %)
+  const ivlB = base => Math.floor(base * (1 + S('PercentInterval')) + S('FlatInterval'));     // base * (1 + %) + flat
+  let ms = Infinity, p = 1, xpMult = 1, outMult = 1 + S('DoublingChance'), outAdd = S('FlatProductQuantity'), inMult = 1;
+  const dbl = 1 + clamp01(S('DoublingChance'));
+  const extra = [];          // random drops per completed action: { item, qty }
+  let gold = 0;              // gold coins per completed action
+  // independent chances, `times` rolls per action; "FlatOnHitItemChance" bonuses add to an item's chance (or add an item)
+  const rolls = (list, times, flatStat) => {
+    const seen = new Set();
+    for (const d of list || []) { seen.add(d.item); const ch = clamp01(d.chance + (flatStat ? bsum(flatStat, { ...c, Item: [d.item] }) : 0)); extra.push({ item: d.item, qty: times * ch * d.qty * dbl }); }
+    if (flatStat) for (const b of PB.byStat[flatStat] || []) {
+      const it = b.c && b.c.Item;
+      if (planState.bonuses && it && !seen.has(it)) { seen.add(it); const ch = clamp01(bsum(flatStat, { ...c, Item: [it] })); if (ch > 0) extra.push({ item: it, qty: times * ch * dbl }); }
+    }
+  };
+  switch (a.kind) {
+    case 'woodcutting': {
+      const hp = Math.ceil((a.hits + S('FlatMaxHealth')) * (1 + S('PercentMaxHealth')));
+      const hits = woodcuttingHits(hp, clamp01(S('InstantCutChance')), clamp01(S('WeakSpotChance')), clamp01(S('DoubleDamageChance')));
+      ms = tk(ivlA(a.interval)) * hits;
+      rolls(a.perHit, hits, T + '.FlatOnHitItemChance'); rolls(a.perCut, 1, T + '.FlatOnCutItemChance');
+      break;
+    }
+    case 'mining': {                                                    // break early with chance p, else progress += p
+      const ch = clamp01(a.chance * (1 + S('PercentIncreaseRockBreakChance')));
+      let alive = 1, prog = S('FlatMinimumProspecting'), hits = 0;
+      if (ch > 0) for (let i = 0; i < 1000 && alive > 1e-12; i++) { hits += alive; if (prog + ch >= 0.9999) break; alive *= 1 - ch; prog += ch; }
+      ms = ch > 0 ? tk(ivlA(a.interval)) * hits : Infinity;
+      const shatter = clamp01(S('ShatterChance'));                      // shatter: 3x ore and 2x XP
+      xpMult = 1 + shatter; outMult *= 1 + 2 * shatter; outAdd += S('AdditionalProductQuantityChance');
+      rolls(a.perHit, hits, T + '.FlatOnHitItemChance');
+      break;
+    }
+    case 'fishing': {                                                   // XP every catch; fish with FishChance
+      const mn = Math.floor((a.minInterval + S('FlatMinInterval')) * (1 + S('PercentMinInterval')));
+      const mx = Math.max(mn, Math.floor((a.maxInterval + S('FlatMaxInterval')) * (1 + S('PercentMaxInterval'))));
+      ms = tk((mn + mx) / 2);
+      const fc = clamp01((a.fishChance + S('FlatFishChance')) * (1 + S('IncreasedFishChance')));
+      const fishP = 1 - (1 - fc) * (1 - clamp01(S('JunkRerollChance')));   // a miss can be rerolled into a fish
+      outMult *= a.fishChance > 0 ? fishP / a.fishChance : 1; outAdd = 0;
+      if (a.junk && fishP < 1) extra.push({ item: a.junk, qty: (1 - fishP) * dbl });
+      // special items: rolled rarest first, at most one (a second roll is a bonus we leave out)
+      let none = 1;
+      for (const sp of [...(a.special || [])].sort((x, y) => x.chance - y.chance)) {
+        const sc = { ...c, Item: [sp.item] };
+        const ch = clamp01(sp.chance + bsum(T + '.FlatSpecialProductChance', sc) + sp.chance * bsum(T + '.IncreasedSpecialProductChance', sc));
+        extra.push({ item: sp.item, qty: none * ch * (sp.qty + bsum(T + '.FlatSpecialProductQuantity', sc)) * dbl }); none *= 1 - ch;
+      }
+      break;
+    }
+    case 'simple': ms = tk(ivlA(a.interval)); break;                    // astrology: study
+    case 'craft':
+      if (a.stages) {                                                   // herblore: prepare, heat, stir, then 10 bottles
+        const f = (b, n) => tk(Math.floor(b * (1 + S('Percent' + n + 'Interval')) + S('Flat' + n + 'Interval')));
+        ms = (f(a.stages[0], 'Preparing') + f(a.stages[1], 'Heating') + f(a.stages[2], 'Stirring')) / 10 + f(a.stages[3], 'Bottling');
+      } else if (a.skill === 'Firemaking') { ms = tk(ivlA(a.interval)); gold = (a.gold || 0) * dbl; }
+      else if (a.steps) ms = tk(ivlB(a.interval / a.steps)) * skipActions(Math.max(1, a.steps + S('FlatSteps')), clamp01(S('SkipStepChance')));
+      else ms = tk(ivlB(a.interval));
+      if (a.difficulty != null) {                                       // cooking: (69 + proficiency) / (69 + difficulty)
+        const prof = Math.max(0, L + S('FlatProficiency')), diff = Math.max(0, a.difficulty + S('FlatDifficulty'));
+        p = clamp01((69 + prof) / (69 + diff));
+      }
+      inMult = (1 - clamp01(S('PreservationChance'))) * (1 + S('PercentIngredientCost'));
+      outMult *= 1 + S('PercentProductQuantity');
+      break;
+    case 'thieving': {                                                  // fail: damage and (unless avoided) a stun
+      const stealth = Math.max(Math.floor((L + S('FlatStealth')) * (1 + S('PercentStealth'))), 0);
+      const perc = Math.max(Math.floor((a.perception + S('FlatPerception')) * (1 + S('PercentPerception'))), 0);
+      const q = Math.min(1, (100 + stealth) / (100 + perc));
+      const stun = tk(Math.floor((GD.thievingStunMs + S('FlatStunInterval')) * (1 + S('PercentStunInterval'))));
+      const stages = skipActions(Math.max(1, a.stages + S('FlatStages')), clamp01(S('SkipStageChance')));
+      ms = stages * (tk(ivlA(a.interval)) / q + (1 - q) / q * (1 - clamp01(S('StunAvoidanceChance'))) * stun);
+      // each successful pickpocket (one per stage) rolls gold, the common table and the rare table
+      const L0 = a.loot;
+      if (L0) {
+        const gmin = Math.floor((L0.goldMin + S('FlatCurrencyReward')) * (1 + S('PercentCurrencyReward')));
+        const gmax = Math.floor((L0.goldMax + S('FlatCurrencyReward')) * (1 + S('PercentCurrencyReward')));
+        gold = stages * clamp01(L0.goldChance * (1 + S('PercentCurrencyLootChance'))) * (gmin + gmax) / 2;
+        const table = (t, times) => { const W = t.reduce((x, e) => x + e.w, 0); for (const e of t) if (W > 0) extra.push({ item: e.item, qty: times * e.w / W * e.qty * dbl }); };
+        table(L0.common, stages * clamp01(L0.commonChance * (1 + S('PercentCommonLootChance'))));
+        table(L0.rare, stages * clamp01(L0.rareChance * (1 + S('PercentRareLootChance'))));
+        table(L0.completion, 1);
+      }
+      break;
+    }
+    case 'agility': {
+      // Obstacle success 0.95^(max(0, difficulty - technique level + 1) / 2). A fall restarts the course,
+      // unless "repeat failed obstacle" lets you retry it. Solve A_i = t_i + q A_{i+1} + (1-q)(r A_i + (1-r) A_0).
+      const r = clamp01(S('RepeatFailedObstacleChance'));
+      const obs = a.obstacles.map(o => {
+        const oc = { ...c, Technique: [o.technique] };
+        const d0 = Math.max(o.difficulty + bsum('Agility.FlatObstacleDifficulty', oc), 0);
+        const d = Math.max(0, d0 - (ctx.tech[o.technique] || 1) + 1);
+        const q = o.trap ? clamp01(0.8 + bsum('Agility.FlatTrapSuccessChance', oc)) : !o.technique ? 0.6 : Math.min(1, Math.pow(0.95, d / 2));
+        const t = tk(Math.floor((o.interval + bsum('Agility.FlatInterval', oc)) * (1 + bsum('Agility.PercentInterval', oc))));
+        return { q, t };
+      });
+      // the same recursion with "1 per obstacle passed" in place of the time counts the obstacles you get past
+      const solve = cost => {
+        let al = 0, be = 0;                                             // A_i = al + be * A_0, from the last obstacle back
+        for (let i = obs.length - 1; i >= 0; i--) {
+          const { q } = obs[i], D = 1 - (1 - q) * r;
+          al = (cost(obs[i]) + q * al) / D; be = (q * be + (1 - q) * (1 - r)) / D;
+        }
+        return be < 1 ? al / (1 - be) : Infinity;
+      };
+      ms = solve(o => o.t);
+      // A finished lap may put a reward on a random obstacle; you collect it next lap when you clear that obstacle,
+      // and a fall before then loses it. (The game's roll always picks the likeliest reward, with all chances added up.)
+      const pr = [...(a.perObstacle || [])].sort((x, y) => x.chance - y.chance);
+      if (pr.length && isFinite(ms)) {
+        const keep = clamp01(S('KeepObstacleRewardOnFail')) > 0;
+        let reach = 1, collect = 0;
+        for (const o of obs) { reach *= o.q; collect += keep ? 1 : reach; }
+        collect /= obs.length;
+        const top = pr[pr.length - 1];
+        extra.push({ item: top.item, qty: clamp01(pr.reduce((t, x) => t + x.chance, 0)) * top.qty * dbl * collect });
+      }
+      break;
+    }
+  }
+  const xc = { ...c, Component: [a.skill + '.Experience', a.skill + '.Action'] };
+  const xp = (a.xp + bsum('Experience.FlatXPGained', xc)) * (1 + bsum('Experience.PercentXPGained', xc)) * xpMult;
+  // p is the chance a finished action succeeds; ingredients are used either way
+  return {
+    ms: ms / p, xp, p, gold,
+    inputs: (a.inputs || []).map(i => ({ item: i.item, qty: i.qty * inMult / p })),
+    outputs: (a.outputs || []).map(o => ({ item: o.item, qty: (o.qty + (o.qty >= 1 ? outAdd : 0)) * outMult })),
+    extra: extra.filter(x => x.qty > 0),
+  };
+}
+// Fastest way you can make one of `item` yourself (gathering, or crafting from what you gather).
+function itemSource(item, ctx, memo, depth) {
+  if (memo.has(item)) return memo.get(item);
+  memo.set(item, null);                 // guards against recipe loops
+  let best = null;
+  if (depth < 6) for (const a of GD.producers[item] || []) {
+    if (!usable(a, ctx)) continue;
+    const r = baseRate(a, ctx);
+    const out = r.outputs.filter(o => o.item === item).reduce((t, o) => t + o.qty, 0);
+    if (!(out > 0) || !isFinite(r.ms)) continue;
+    let ms = r.ms, ok = true;
+    for (const i of r.inputs) { const s = itemSource(i.item, ctx, memo, depth + 1); if (!s) { ok = false; break; } ms += i.qty * s.ms; }
+    if (ok && (!best || ms / out < best.ms)) best = { ms: ms / out, via: a };
+  }
+  memo.set(item, best);
+  return best;
+}
+function evalAction(a, ctx, memo) {
+  const r = baseRate(a, ctx);
+  let ms = r.ms;
+  const missing = [], sources = [];
+  if (planState.mode === 'gather') for (const i of r.inputs) {
+    const s = itemSource(i.item, ctx, memo, 0);
+    if (!s) missing.push(i.item); else { ms += i.qty * s.ms; sources.push({ item: i.item, via: s.via }); }
+  }
+  const xph = missing.length || !isFinite(ms) || !(r.xp > 0) ? null : r.xp * 3600000 / ms;
+  return { a, r, ms, xph, missing, sources };
+}
+function bestFor(skill, ctx, memo) {
+  let best = null;
+  for (const a of GD.bySkill[skill] || []) {
+    if (!usable(a, ctx)) continue;
+    const e = evalAction(a, ctx, memo);
+    if (e.xph && (!best || e.xph > best.xph)) best = e;
+  }
+  return best;
+}
+// Train to `target`, switching to the best method as each level unlocks it.
+function planTo(s, target) {
+  let xp = s.xp, total = 0;
+  const steps = [];
+  for (let L = s.level; L < target; L++) {
+    const best = bestFor(s.id, playerCtx({ [s.id]: L }), new Map());
+    if (!best) return { steps, total: null, stuck: L };
+    const need = xpFor(L + 1) - Math.max(xp, xpFor(L));
+    xp = xpFor(L + 1);
+    const ms = need / best.xph * 3600000;
+    total += ms;
+    const last = steps[steps.length - 1];
+    if (last && last.a === best.a) { last.to = L + 1; last.ms += ms; last.xp += need; last.xphEnd = best.xph; }
+    else steps.push({ a: best.a, from: L, to: L + 1, ms, xp: need, xph: best.xph, xphEnd: best.xph });
+  }
+  return { steps, total };
+}
+
+function reqText(a, ctx) {
+  const out = [];
+  if ((ctx.lv[a.skill] || 1) < a.level) out.push(`<span class="tag bad">level ${a.level}</span>`);
+  for (const r of a.reqs) if ((ctx.lv[r.skill] || 1) < r.level) out.push(`<span class="tag bad">${human(r.skill)} ${r.level}</span>`);
+  for (const r of a.statReqs || []) { const n = statCount(r.stat, r.item); if (n < r.value) out.push(`<span class="tag bad" title="${esc(human(r.stat))}">get ${itemName(r.item)} ×${fmt(r.value)} (${fmt(n)})</span>`); }
+  if (a.otherReqs.length) out.push(`<span class="tag warn" title="Also needs: ${esc(a.otherReqs.map(x => String(x).replace(/([a-z])([A-Z])/g, '$1 $2')).join(', '))}. The calculator can't check these from your save yet.">unlock?</span>`);
+  return out.join('');
+}
+const perAction = ms => ms >= 60000 ? dur(ms) : nf2.format(ms / 1000) + ' s';
+
+function renderPlan() {
+  const el = document.getElementById('plan');
+  if (!save) return;
+  if (!GD) {
+    el.innerHTML = gdError ? `<div class="err"><b>Could not read the game data, so the planner is off.</b><br>${esc(gdError)}</div>` : '<p class="muted">Reading the game data…</p>';
+    return;
+  }
+  buildPlayerBonuses();
+  const ctx = playerCtx({});
+  const rows = PLAN_SKILLS.map(id => skills.find(s => s.id === id)).filter(Boolean).map(s => ({ s, best: bestFor(s.id, ctx, new Map()) }));
+  const other = skills.filter(s => !PLAN_SKILLS.includes(s.id));
+  el.innerHTML = `
+    <div class="controls">
+      <label title="Toolbelt tools, worn gear, mastery guild ranks, pets, shop upgrades, Astrology nodes and a lit bonfire, read from your save"><input type="checkbox" id="pBonus" ${planState.bonuses ? 'checked' : ''}> Use my bonuses</label>
+      <span class="muted small">Ingredients:</span>
+      <label><input type="radio" name="pMode" value="gather" ${planState.mode === 'gather' ? 'checked' : ''}> I gather and make them myself</label>
+      <label><input type="radio" name="pMode" value="bank" ${planState.mode === 'bank' ? 'checked' : ''}> I already have them</label>
+      <label title="Quests, shop purchases, tools in your toolbelt and similar. The calculator can't read these from your save yet."><input type="checkbox" id="pUnknown" ${planState.unknown ? 'checked' : ''}> Count recipes with unlocks I can't check</label>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Skill</th><th class="n">Level</th><th>Best now</th><th class="n">XP/h</th><th class="n">Your avg XP/h</th><th class="n">Next level in</th><th></th></tr></thead>
+      <tbody>${rows.map(({ s, best }) => `
+        <tr class="plan-row ${planState.open === s.id ? 'open' : ''}" data-plan="${esc(s.id)}">
+          <td>${human(s.id)}</td><td class="n">${s.level}</td>
+          <td>${best ? esc(best.a.name) + (planState.mode === 'gather' && best.sources.length ? ' <span class="tag">full chain</span>' : '') : noBestText(s, ctx)}</td>
+          <td class="n">${best ? fmt(best.xph) : '—'}</td>
+          <td class="n muted">${s.rate ? fmt(s.rate) : '—'}</td>
+          <td class="n">${best && s.level < MAX_LEVEL ? dur(s.toNext / best.xph * 3600000) : '—'}</td>
+          <td>${planState.open === s.id ? '▴' : '▾'}</td>
+        </tr>${planState.open === s.id ? `<tr class="plan-detail"><td colspan="7">${planDetail(s, ctx)}</td></tr>` : ''}`).join('')}
+        ${other.map(s => `<tr class="dim"><td>${human(s.id)}</td><td class="n">${s.level}</td><td colspan="5">${COMBAT.includes(s.id) ? 'Combat: not covered yet.' : esc(PLAN_NOT_COVERED[s.id] || 'Not covered yet.')}</td></tr>`).join('')}
+      </tbody></table></div>
+    <p class="muted small">Rates from the game's own data and formulas (read from your installed game), at your levels${planState.bonuses
+      ? ', with your bonuses from the save: toolbelt tools, worn gear, mastery guild ranks, pets, shop upgrades, Astrology nodes and a lit bonfire. Open a skill to see which ones count. Bonuses that depend on a condition (mostly combat) and timed events are left out'
+      : '. Bonuses are off, so these are base rates'}.
+      "Your avg XP/h" is your lifetime average from the save, for comparison.
+      <b>Full chain</b> means the time to gather (and make) the ingredients is included.</p>`;
+}
+// When nothing works in "gather" mode, it is usually because the ingredients come from the shop,
+// Hunting or Farming, which the planner can't produce yet: say so, with the rate if you have them.
+function noBestText(s, ctx) {
+  if (planState.mode !== 'gather') return '<span class="muted">Nothing available</span>';
+  planState.mode = 'bank';
+  const b = bestFor(s.id, ctx, new Map());
+  planState.mode = 'gather';
+  return b ? `<span class="muted">Ingredients come from the shop, Hunting or Farming. If you have them: ${esc(b.a.name)}, ${fmt(b.xph)} XP/h</span>`
+           : '<span class="muted">Nothing available</span>';
+}
+function planDetail(s, ctx) {
+  const target = Math.min(MAX_LEVEL, Math.max(s.level + 1, planState.target[s.id] || Math.min(99, Math.max(s.level + 1, Math.ceil((s.level + 1) / 10) * 10))));
+  const plan = s.level < MAX_LEVEL ? planTo(s, target) : { steps: [], total: 0 };
+  const memo = new Map();
+  const all = (GD.bySkill[s.id] || []).map(a => ({ e: evalAction(a, ctx, memo), st: access(a, ctx) }));
+  const open = all.filter(x => usable(x.e.a, ctx)).sort((x, y) => (y.e.xph || 0) - (x.e.xph || 0));
+  const locked = all.filter(x => !usable(x.e.a, ctx)).sort((x, y) => x.e.a.level - y.e.a.level).slice(0, 8);
+  const needs = e => planState.mode === 'bank'
+    ? (e.r.inputs.length ? e.r.inputs.map(i => `${nf2.format(i.qty)} ${itemName(i.item)}`).join(', ') : '')
+    : [...e.missing.map(i => `<span class="tag bad" title="You can't gather or make this yet">no source: ${itemName(i)}</span>`),
+       ...e.sources.map(x => `<span class="muted">${itemName(x.item)} ← ${esc(x.via.name)} (${human(x.via.skill)})</span>`)].join('<br>');
+  const methodRow = ({ e, st }, dim) => `<tr class="${dim ? 'dim' : ''}"><td>${esc(e.a.name)}${reqText(e.a, ctx)}</td><td class="n">${e.a.level}</td>
+    <td class="n">${e.xph ? fmt(e.xph) : '—'}</td><td class="n">${nf2.format(e.r.xp)}</td><td class="n">${perAction(e.r.ms)}</td>
+    <td class="n">${e.r.p < 1 ? pct(e.r.p) : ''}</td><td class="small">${needs(e)}</td></tr>`;
+  return `
+    <div class="row">
+      <div class="col">
+        <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:10px">
+          <div style="width:130px"><label>Plan to level</label><input type="number" id="pTarget" data-skill-target="${esc(s.id)}" min="${s.level + 1}" max="${MAX_LEVEL}" value="${target}"></div>
+          <div class="muted small">${fmt(Math.max(0, xpFor(target) - s.xp))} XP from level ${s.level}.
+            ${plan.total != null ? `<b style="color:var(--text)">${dur(plan.total)}</b> ${planState.bonuses ? 'with your current bonuses' : 'at base rates'}, switching method as you unlock better ones.` : `Nothing to train with from level ${plan.stuck}.`}</div>
+        </div>
+        <table><thead><tr><th>Levels</th><th>Method</th><th class="n">XP/h</th><th class="n">Time</th></tr></thead><tbody>
+          ${plan.steps.map(p => `<tr><td>${p.from} → ${p.to}</td><td>${esc(p.a.name)}</td><td class="n">${fmt(p.xph)}${Math.round(p.xphEnd) !== Math.round(p.xph) ? '–' + fmt(p.xphEnd) : ''}</td><td class="n">${dur(p.ms)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Already there.</td></tr>'}
+        </tbody></table>
+      </div>
+      <div class="col">${bonusPanel(s)}</div>
+    </div>
+    <h2>Every ${human(s.id)} method you can use <span class="muted small">(${open.length}, fastest first)</span></h2>
+    <div class="tbl-wrap"><table><thead><tr><th>Method</th><th class="n">Level</th><th class="n">XP/h</th><th class="n">XP each</th><th class="n">Time each</th><th class="n">Success</th><th>${planState.mode === 'bank' ? 'Uses per action' : 'Ingredients come from'}</th></tr></thead>
+      <tbody>${open.map(x => methodRow(x, !x.e.xph)).join('')}</tbody></table></div>
+    ${locked.length ? `<h2>Next unlocks</h2><div class="tbl-wrap"><table><thead><tr><th>Method</th><th class="n">Level</th><th class="n">XP/h now*</th><th class="n">XP each</th><th class="n">Time each</th><th class="n">Success</th><th></th></tr></thead>
+      <tbody>${locked.map(x => methodRow(x, true)).join('')}</tbody></table></div>
+      <p class="muted small">* XP/h at your current level, as if it were unlocked.</p>` : ''}`;
+}
+// The bonuses that count for a skill: every one limited to its action or XP (some only for one recipe or category).
+function bonusPanel(s) {
+  const m = PB.mastery[s.id];
+  const comps = [s.id + '.Action', s.id + '.Experience'];
+  const mine = PB.list.filter(b => b.s && b.c && comps.includes(b.c.Component));
+  const glob = PB.list.filter(b => b.g === 'GlobalPercentXpGained');
+  const statLabel = st => st.slice(st.indexOf('.') + 1).replace(/XPGained/, 'XP').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  const val = b => /Percent|Chance|Increase|Increased/.test(b.s || b.g) ? (b.v > 0 ? '+' : '') + nf2.format(b.v * 100) + '%' : (b.v > 0 ? '+' : '') + nf2.format(b.v);
+  const scope = b => Object.entries(b.c || {}).filter(([k]) => k !== 'Component').map(([k, v]) => k === 'Item' ? itemName(v) : esc(String(v).replace(/([a-z])([A-Z])/g, '$1 $2'))).join(', ');
+  const rows = [...mine, ...glob].sort((x, y) => (x.src > y.src ? 1 : -1));
+  return `<h2 style="margin-top:0">Your ${human(s.id)} bonuses ${planState.bonuses ? '' : '<span class="tag warn">switched off</span>'}</h2>
+    ${m ? `<p class="muted small" style="margin-top:0">Mastery guild: <b style="color:var(--text)">${esc(m.name || '—')}</b> · ${fmt(m.pts)} of ${fmt(m.total)} task points${m.next ? ` · next rank at ${fmt(m.next)}` : ''}</p>` : ''}
+    ${rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>From</th><th>Bonus</th><th class="n">Value</th></tr></thead><tbody>
+      ${rows.map(b => `<tr><td>${esc(b.src)}</td><td>${esc(statLabel(b.s || 'x.' + b.g))}${scope(b) ? ` <span class="muted small">(${scope(b)} only)</span>` : ''}</td><td class="n">${val(b)}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">No bonuses for this skill in your save.</p>'}
+    <p class="muted small">Some of these only change items, not XP/h. Potions and timed events aren't included.</p>`;
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('tr.plan-row');
+  if (r) { planState.open = planState.open === r.dataset.plan ? null : r.dataset.plan; renderPlan(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.name === 'pMode') { planState.mode = e.target.value; renderPlan(); }
+  else if (e.target.id === 'pUnknown') { planState.unknown = e.target.checked; renderPlan(); }
+  else if (e.target.id === 'pBonus') { planState.bonuses = e.target.checked; renderPlan(); renderMoney(); }
+  else if (e.target.id === 'pTarget') { planState.target[e.target.dataset.skillTarget] = parseInt(e.target.value) || null; renderPlan(); }
+});
+
+// ---------- Money ----------
+// Gold per hour for every skilling method, at your levels and with your bonuses (the XP planner's switch).
+// Items are valued at their sell price, or at what they give when opened if that is worth more.
+const moneyState = { mode: 'self', skill: '', open: null, locked: false };
+let valueCache = null;
+function itemValue(id) {
+  if (!valueCache) valueCache = new Map();
+  if (valueCache.has(id)) return valueCache.get(id);
+  const sell = GD.prices[id] || 0;
+  let v = { gold: sell, opened: false };
+  const op = GD.opens[id];
+  if (op) {
+    const W = op.table.reduce((t, e) => t + e.w, 0);
+    const ev = op.always.reduce((t, e) => t + e.qty * (GD.prices[e.item] || 0), 0)
+             + (W > 0 ? op.table.reduce((t, e) => t + e.w / W * e.qty * (GD.prices[e.item] || 0), 0) : 0);
+    if (ev > sell) v = { gold: ev, opened: true };
+  }
+  valueCache.set(id, v);
+  return v;
+}
+// Gold made by one completed action, item by item.
+function actionGold(r) {
+  const lines = [];
+  const add = (item, qty) => { if (qty > 0) { const v = itemValue(item); lines.push({ item, qty, each: v.gold, gold: qty * v.gold, opened: v.opened }); } };
+  for (const o of r.outputs) add(o.item, o.qty);
+  for (const o of r.extra || []) if (o.item) add(o.item, o.qty); else lines.push({ item: null, qty: o.qty, each: 1, gold: o.qty });
+  if (r.gold > 0) lines.push({ item: null, qty: r.gold, each: 1, gold: r.gold });
+  return { total: lines.reduce((t, l) => t + l.gold, 0), lines };
+}
+// What making `qty` of `item` yourself gives besides the item: other products and random drops, per action of ours.
+function chainExtras(item, qty, ctx, memo, depth, acc) {
+  const s = itemSource(item, ctx, memo, 0);
+  if (!s || depth > 6) return;
+  const r = baseRate(s.via, ctx);
+  const out = r.outputs.filter(o => o.item === item).reduce((t, o) => t + o.qty, 0);
+  if (!(out > 0)) return;
+  const runs = qty / out;
+  for (const o of [...r.outputs.filter(o => o.item !== item), ...(r.extra || [])]) acc.push({ item: o.item, qty: o.qty * runs });
+  if (r.gold) acc.push({ item: null, qty: r.gold * runs });
+  for (const i of r.inputs) chainExtras(i.item, i.qty * runs, ctx, memo, depth + 1, acc);
+}
+function moneyRows(ctx) {
+  const rows = [], memo = new Map();
+  const saved = planState.mode;
+  planState.mode = 'gather';
+  for (const skill of PLAN_SKILLS) for (const a of GD.bySkill[skill] || []) {
+    const ok = usable(a, ctx);
+    if (!ok && !moneyState.locked) continue;
+    const r = baseRate(a, ctx);
+    if (!isFinite(r.ms)) continue;
+    const g = actionGold(r);
+    const inVal = r.inputs.reduce((t, i) => t + i.qty * itemValue(i.item).gold, 0);
+    const per = 3600000 / r.ms;
+    if (moneyState.mode === 'self') {
+      // you gather (and make) the ingredients yourself: their time is included, their value is not lost
+      // and everything else gathering them gives you (bird nests, gems...) is sold too
+      const e = evalAction(a, ctx, memo);
+      if (e.missing.length || !isFinite(e.ms)) continue;
+      const by = [];
+      for (const i of r.inputs) chainExtras(i.item, i.qty, ctx, memo, 0, by);
+      const gc = by.length ? actionGold({ outputs: [], extra: by, gold: 0 }) : null;
+      if (gc) { for (const l of gc.lines) l.chain = true; g.lines.push(...gc.lines); g.total += gc.total; }
+      const k = 3600000 / e.ms;
+      rows.push({ a, ok, r, g, gph: g.total * k, xph: r.xp * k, k, chain: e.sources, cost: 0 });
+    } else {
+      // you use what is in your bank: gold/h is what the products sell for minus what the ingredients would have
+      if (!r.inputs.length) continue;
+      const bank = (save.bonusState || {}).bank || {};
+      const lasts = Math.min(...r.inputs.map(i => (bank[i.item] || 0) / (i.qty * per)));   // hours
+      if (!(lasts * per >= 1)) continue;                     // not enough in the bank for even one action
+      rows.push({ a, ok, r, g, gph: (g.total - inVal) * per, xph: r.xp * per, k: per, cost: inVal, lasts });
+    }
+  }
+  planState.mode = saved;
+  return rows.filter(x => x.gph > 0).sort((x, y) => y.gph - x.gph);
+}
+function renderMoney() {
+  const el = document.getElementById('money');
+  if (!save) return;
+  if (!GD) { el.innerHTML = gdError ? `<div class="err"><b>Could not read the game data.</b><br>${esc(gdError)}</div>` : '<p class="muted">Reading the game data…</p>'; return; }
+  buildPlayerBonuses();
+  valueCache = null;
+  const ctx = playerCtx({});
+  const all = moneyRows(ctx);
+  const rows = all.filter(x => !moneyState.skill || x.a.skill === moneyState.skill);
+  const bestBy = {};
+  for (const x of all) if (x.ok && !bestBy[x.a.skill]) bestBy[x.a.skill] = x;
+  const bank = (save.bonusState || {}).bank || {};
+  const bankValue = Object.entries(bank).reduce((t, [id, q]) => t + q * (GD.prices[id] || 0), 0);
+  const stock = moneyState.mode === 'stock';
+  const top = stock ? [...all].filter(x => x.ok).sort((x, y) => y.gph * y.lasts - x.gph * x.lasts)[0] : all.find(x => x.ok);
+  el.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">${stock ? 'Most profit from your bank' : 'Best gold/h now'}</div><div class="v">${top ? fmt(stock ? top.gph * top.lasts : top.gph) : '—'}</div><div class="s">${top ? esc(top.a.name) + ' · ' + human(top.a.skill) : ''}</div></div>
+      <div class="card"><div class="k">Gold</div><div class="v">${fmt((save.wallet || {}).GoldPieces || 0)}</div><div class="s">in your wallet</div></div>
+      <div class="card"><div class="k">Bank sell value</div><div class="v">${fmt(bankValue)}</div><div class="s">${fmt(Object.keys(bank).length)} kinds of item</div></div>
+    </div>
+    <div class="controls">
+      <label><input type="radio" name="mMode" value="self" ${!stock ? 'checked' : ''}> Gather and make everything myself</label>
+      <label><input type="radio" name="mMode" value="stock" ${stock ? 'checked' : ''}> Process what's in my bank</label>
+      <label title="Show methods you haven't unlocked yet, at your current level"><input type="checkbox" id="mLocked" ${moneyState.locked ? 'checked' : ''}> Show locked</label>
+      <label title="Uses the same switch as the XP planner"><input type="checkbox" id="mBonus" ${planState.bonuses ? 'checked' : ''}> Use my bonuses</label>
+      <select id="mSkill" style="width:auto"><option value="">All skills</option>${PLAN_SKILLS.map(s => `<option value="${s}" ${moneyState.skill === s ? 'selected' : ''}>${human(s)}${bestBy[s] ? ' · ' + fmt(bestBy[s].gph) : ''}</option>`).join('')}</select>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>#</th><th>Method</th><th>Skill</th><th class="n">Gold/h</th><th class="n">XP/h</th><th class="n">Main product/h</th>${stock ? '<th class="n">Your bank lasts</th><th class="n">Profit from it</th>' : ''}<th></th></tr></thead>
+      <tbody>${rows.slice(0, 150).map((x, i) => {
+        const id = x.a.skill + '|' + x.a.id, open = moneyState.open === id;
+        const main = x.r.outputs[0];
+        return `<tr class="money-row ${x.ok ? '' : 'dim'} ${open ? 'open' : ''}" data-money="${esc(id)}" style="cursor:pointer">
+          <td class="muted">${i + 1}</td>
+          <td>${esc(x.a.name)}${!stock && x.chain && x.chain.length ? ' <span class="tag">full chain</span>' : ''}${x.g.lines.some(l => l.opened) ? ' <span class="tag" title="Worth more opened than sold">opens</span>' : ''}${x.ok ? '' : ` <span class="tag bad">level ${x.a.level}</span>`}</td>
+          <td>${human(x.a.skill)}</td>
+          <td class="n"><b>${fmt(x.gph)}</b></td>
+          <td class="n">${fmt(x.xph)}</td>
+          <td class="n">${main ? fmt(main.qty * x.k) + ' ' + itemName(main.item) : x.r.gold ? 'gold' : '—'}</td>
+          ${stock ? `<td class="n">${dur(x.lasts * 3600000)}</td><td class="n">${fmt(x.gph * x.lasts)}</td>` : ''}
+          <td>${open ? '▴' : '▾'}</td></tr>${open ? `<tr class="plan-detail"><td colspan="${stock ? 9 : 7}">${moneyDetail(x)}</td></tr>` : ''}`;
+      }).join('') || `<tr><td colspan="9" class="muted">${stock ? 'Nothing in your bank can be processed for a profit.' : 'Nothing found.'}</td></tr>`}</tbody></table></div>
+    <p class="muted small">Gold/h at your levels${planState.bonuses ? ' with your bonuses' : ', bonuses off'}, selling everything you get, including random drops.
+      Items that are worth more opened (bird nests, chests) are counted at what they give when opened.
+      ${stock ? 'Process mode: gold/h is what the products sell for minus what the ingredients would sell for, "Your bank lasts" is how long your stock keeps it going, and "Profit from it" is what using all of it earns.'
+              : '<b>Full chain</b> means the time to gather and make the ingredients is included; you only sell the end product.'}
+      Thieving food and agility entry costs are not subtracted.</p>`;
+}
+function moneyDetail(x) {
+  const lines = [...x.g.lines].sort((p, q) => q.gold - p.gold);
+  return `<div class="row"><div class="col">
+    <table><thead><tr><th>You get</th><th class="n">Per hour</th><th class="n">Each</th><th class="n">Gold/h</th></tr></thead><tbody>
+      ${lines.map(l => `<tr><td>${l.item ? itemName(l.item) : 'Gold'}${l.opened ? ' <span class="tag">opened</span>' : ''}${l.chain ? ' <span class="muted small">(while gathering ingredients)</span>' : ''}</td><td class="n">${nf2.format(l.qty * x.k)}</td><td class="n">${l.item ? nf2.format(l.each) : ''}</td><td class="n">${fmt(l.gold * x.k)}</td></tr>`).join('')}
+      ${x.cost ? `<tr><td>Ingredients (their sell value)</td><td></td><td></td><td class="n">−${fmt(x.cost * x.k)}</td></tr>` : ''}
+    </tbody></table></div>
+    <div class="col">${x.r.inputs.length ? `<table><thead><tr><th>Uses</th><th class="n">Per hour</th>${moneyState.mode === 'stock' ? '<th class="n">In bank</th>' : '<th>Made by</th>'}</tr></thead><tbody>
+      ${x.r.inputs.map(i => `<tr><td>${itemName(i.item)}</td><td class="n">${nf2.format(i.qty * x.k)}</td>${moneyState.mode === 'stock' ? `<td class="n">${fmt(((save.bonusState || {}).bank || {})[i.item] || 0)}</td>` : `<td>${esc(((x.chain || []).find(s => s.item === i.item) || {}).via?.name || '')}</td>`}</tr>`).join('')}
+    </tbody></table>` : '<p class="muted">No ingredients.</p>'}
+    <p class="muted small">${x.r.p < 1 ? `Success chance ${pct(x.r.p)}. ` : ''}One action takes ${perAction(x.r.ms)}.</p></div></div>`;
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('tr.money-row');
+  if (r) { moneyState.open = moneyState.open === r.dataset.money ? null : r.dataset.money; renderMoney(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.name === 'mMode') { moneyState.mode = e.target.value; renderMoney(); }
+  else if (e.target.id === 'mLocked') { moneyState.locked = e.target.checked; renderMoney(); }
+  else if (e.target.id === 'mBonus') { planState.bonuses = e.target.checked; renderMoney(); renderPlan(); }
+  else if (e.target.id === 'mSkill') { moneyState.skill = e.target.value; renderMoney(); }
+});
+
+// ---------- Database ----------
+// Every item and enemy in the game data: where an item comes from, what uses it, enemy stats and drops.
+const dbState = { view: 'items', q: '', kind: '', open: null };
+let DBX = null;   // indexes built once: sources and uses per item, areas per enemy
+function buildDbIndex() {
+  const src = {}, use = {}, areasOf = {};
+  const S = (item, text, extra) => item && (src[item] ||= []).push({ text, ...extra });
+  const U = (item, text) => item && (use[item] ||= []).push(text);
+  const actLabel = a => `${esc(a.name)} <span class="muted">(${human(a.skill)}, level ${a.level})</span>`;
+  const tbl = (t, chance, label) => { const W = t.reduce((x, e) => x + e.w, 0); for (const e of t) if (W) S(e.item, label, { chance: chance * e.w / W }); };
+  for (const a of GD.actions) {
+    for (const o of a.outputs || []) S(o.item, (a.inputs && a.inputs.length ? 'Made by ' : 'Gathered by ') + actLabel(a));
+    for (const i of a.inputs || []) U(i.item, `${nf2.format(i.qty)} per action: ${actLabel(a)}`);
+    for (const d of [...(a.perHit || []), ...(a.perCut || [])]) S(d.item, 'Random drop: ' + actLabel(a), { chance: d.chance, per: a.perHit && a.perHit.includes(d) ? 'hit' : 'cut' });
+    for (const d of a.special || []) S(d.item, 'Special catch: ' + actLabel(a), { chance: d.chance, per: 'catch' });
+    if (a.junk) S(a.junk, 'Junk: ' + actLabel(a));
+    for (const d of a.perObstacle || []) S(d.item, 'Lap reward: ' + actLabel(a), { chance: d.chance, per: 'lap' });
+    if (a.loot) {
+      tbl(a.loot.common, a.loot.commonChance, 'Pickpocket: ' + actLabel(a));
+      tbl(a.loot.rare, a.loot.rareChance, 'Pickpocket (rare): ' + actLabel(a));
+      tbl(a.loot.completion, 1, 'Completing: ' + actLabel(a));
+    }
+  }
+  for (const [box, op] of Object.entries(GD.opens)) {
+    for (const e of op.always) S(e.item, 'Opening ' + itemName(box), { chance: 1 });
+    tbl(op.table, 1, 'Opening ' + itemName(box));
+  }
+  for (const e of GD.db.enemies) {
+    for (const f of e.fixedItems) S(f.item, 'Dropped by ' + esc(e.name), { chance: 1, enemy: e.id });
+    for (const t of e.tables) { const W = t.table.reduce((x, r) => x + r.w, 0); for (const r of t.table) if (W) S(r.item, 'Dropped by ' + esc(e.name), { chance: t.chance * r.w / W, enemy: e.id }); }
+  }
+  for (const ar of GD.db.areas) {
+    for (const id of ar.enemies) (areasOf[id] ||= []).push(ar);
+    for (const r of ar.rewards) S(r.item, 'Reward for clearing ' + esc(ar.name));
+  }
+  const costText = cs => cs.map(c => `${fmt(c.qty)} ${c.item === 'GoldPieces' ? 'gold' : itemName(c.item)}`).join(' + ') || 'free';
+  for (const p of GD.db.shop) {
+    for (const g of p.gives) S(g.item, `Shop: ${esc(p.name)} for ${costText(p.costs)}`);
+    for (const c of p.costs) U(c.item, `Shop: buying ${esc(p.name)}`);
+  }
+  for (const u of GD.db.upgrades) {
+    S(u.item, `Bank upgrade from ${costText(u.costs)}`);
+    for (const c of u.costs) U(c.item, `Bank upgrade into ${itemName(u.item)}`);
+  }
+  DBX = { src, use, areasOf };
+}
+const dbKinds = id => { const it = GD.db.items[id]; if (!it) return []; const k = [...it.kinds]; if (it.eq) k.push(it.eq.type); return k; };
+function renderDb() {
+  const el = document.getElementById('db');
+  if (!save) return;
+  if (!GD) { el.innerHTML = gdError ? `<div class="err"><b>Could not read the game data.</b><br>${esc(gdError)}</div>` : '<p class="muted">Reading the game data…</p>'; return; }
+  if (!DBX) buildDbIndex();
+  const items = dbState.view === 'items';
+  const q = dbState.q.toLowerCase();
+  const bank = (save.bonusState || {}).bank || {};
+  let list, kinds;
+  if (items) {
+    kinds = [...new Set(Object.keys(GD.db.items).flatMap(dbKinds))].sort();
+    list = Object.keys(GD.items).filter(id => (!q || (GD.items[id] || id).toLowerCase().includes(q)) && (!dbState.kind || (dbState.kind === 'bank' ? bank[id] > 0 : dbKinds(id).includes(dbState.kind))))
+      .sort((a, b) => (GD.items[a] || a).localeCompare(GD.items[b] || b));
+  } else {
+    kinds = [...new Set(GD.db.areas.map(a => a.name))].sort();
+    list = GD.db.enemies.filter(e => (!q || e.name.toLowerCase().includes(q) || [].concat(...e.tables.map(t => t.table)).concat(e.fixedItems).some(d => (GD.items[d.item] || '').toLowerCase().includes(q)))
+      && (!dbState.kind || (DBX.areasOf[e.id] || []).some(a => a.name === dbState.kind)))
+      .sort((a, b) => (a.levels.Hitpoints || 0) - (b.levels.Hitpoints || 0));
+  }
+  const shown = list.slice(0, 300);
+  el.innerHTML = `
+    <div class="controls">
+      <label><input type="radio" name="dbView" value="items" ${items ? 'checked' : ''}> Items (${fmt(Object.keys(GD.items).length)})</label>
+      <label><input type="radio" name="dbView" value="enemies" ${!items ? 'checked' : ''}> Monsters (${fmt(GD.db.enemies.length)})</label>
+      <input id="dbQ" placeholder="${items ? 'Search items' : 'Search monsters or their drops'}" value="${esc(dbState.q)}" style="width:240px">
+      <select id="dbKind" style="width:auto"><option value="">${items ? 'Every kind' : 'Every area'}</option>${items ? `<option value="bank" ${dbState.kind === 'bank' ? 'selected' : ''}>In my bank</option>` : ''}${kinds.map(k => `<option value="${esc(k)}" ${dbState.kind === k ? 'selected' : ''}>${items ? human(k) : esc(k)}</option>`).join('')}</select>
+      <span class="muted small">${fmt(list.length)} found${list.length > shown.length ? `, showing the first ${shown.length}` : ''}</span>
+    </div>
+    <div class="tbl-wrap"><table>
+      ${items ? `<thead><tr><th>Item</th><th>Kind</th><th class="n">Sells for</th><th class="n">In bank</th><th class="n">Sources</th><th class="n">Uses</th><th></th></tr></thead>
+      <tbody>${shown.map(id => { const open = dbState.open === 'i:' + id; return `<tr class="db-row ${open ? 'open' : ''}" data-db="i:${esc(id)}" style="cursor:pointer">
+        <td>${itemName(id)}</td><td class="small muted">${dbKinds(id).map(human).join(', ')}</td><td class="n">${GD.prices[id] != null ? fmt(GD.prices[id]) : '—'}</td>
+        <td class="n">${bank[id] ? fmt(bank[id]) : ''}</td><td class="n">${(DBX.src[id] || []).length || ''}</td><td class="n">${(DBX.use[id] || []).length || ''}</td><td>${open ? '▴' : '▾'}</td></tr>
+        ${open ? `<tr class="plan-detail"><td colspan="7">${itemDetail(id)}</td></tr>` : ''}`; }).join('')}</tbody>`
+      : `<thead><tr><th>Monster</th><th class="n">Hitpoints</th><th class="n">Attack</th><th class="n">Strength</th><th class="n">Defence</th><th class="n">Ranged</th><th class="n">Magic</th><th>Found in</th><th></th></tr></thead>
+      <tbody>${shown.map(e => { const open = dbState.open === 'e:' + e.id, L = e.levels; return `<tr class="db-row ${open ? 'open' : ''}" data-db="e:${esc(e.id)}" style="cursor:pointer">
+        <td>${esc(e.name)}</td>${['Hitpoints', 'Attack', 'Strength', 'Defence', 'Ranged', 'Magic'].map(k => `<td class="n">${L[k] ?? ''}</td>`).join('')}
+        <td class="small">${(DBX.areasOf[e.id] || []).map(a => esc(a.name) + (a.dungeon ? ' <span class="tag">dungeon</span>' : '')).join(', ') || '<span class="muted">—</span>'}</td><td>${open ? '▴' : '▾'}</td></tr>
+        ${open ? `<tr class="plan-detail"><td colspan="9">${enemyDetail(e)}</td></tr>` : ''}`; }).join('')}</tbody>`}
+    </table></div>
+    <p class="muted small">From the game's own data, read from your installed game. Chances are per action, per kill or per opening, as shown.</p>`;
+}
+const chanceText = c => c >= 0.9999 ? 'always' : c >= 0.01 ? pct(c) : '1 in ' + fmt(1 / c);
+function itemDetail(id) {
+  const it = GD.db.items[id] || {}, v = itemValue(id), bank = ((save.bonusState || {}).bank || {})[id];
+  const src = DBX.src[id] || [], use = DBX.use[id] || [];
+  const stats = it.eq ? Object.entries(it.eq.stats).filter(([, x]) => x) : [];
+  return `<div class="row"><div class="col">
+      ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
+      <p class="small">Sells for <b>${fmt(GD.prices[id] || 0)}</b> gold${v.opened ? `, worth about <b>${fmt(v.gold)}</b> opened` : ''}${bank ? ` · you have ${fmt(bank)} (${fmt(bank * (GD.prices[id] || 0))} gold)` : ''}${it.heal ? ` · heals ${fmt(it.heal)}` : ''}</p>
+      ${it.eq ? `<p class="small"><b>${human(it.eq.type)}</b>${it.eq.style ? ' · ' + human(it.eq.style) : ''}${it.eq.reqs.length ? ' · needs ' + it.eq.reqs.map(r => `${human(r.skill)} ${r.level}`).join(', ') : ''}</p>
+        ${stats.length ? `<table><tbody>${stats.map(([k, x]) => `<tr><td>${human(k)}</td><td class="n">${k === 'AttackInterval' ? (x / 1000).toFixed(1) + ' s' : (x > 0 ? '+' : '') + fmt(x)}</td></tr>`).join('')}</tbody></table>` : ''}` : ''}
+      ${GD.opens[id] ? `<h3>Opening it gives</h3><table><tbody>${(() => { const op = GD.opens[id], W = op.table.reduce((t, e) => t + e.w, 0); return [...op.always.map(e => `<tr><td>${itemName(e.item)}</td><td class="n">${fmt(e.qty)}</td><td class="n">always</td></tr>`), ...op.table.map(e => `<tr><td>${itemName(e.item)}</td><td class="n">${nf2.format(e.qty)}</td><td class="n">${chanceText(e.w / W)}</td></tr>`)].join(''); })()}</tbody></table>` : ''}
+    </div>
+    <div class="col">
+      <h3 style="margin-top:0">Where it comes from</h3>
+      ${src.length ? `<ul class="small">${src.slice(0, 40).map(x => `<li>${x.text}${x.chance != null ? ` <span class="muted">· ${chanceText(x.chance)}${x.per ? ' per ' + x.per : ''}</span>` : ''}</li>`).join('')}${src.length > 40 ? `<li class="muted">and ${src.length - 40} more</li>` : ''}</ul>` : '<p class="muted small">Not found in skilling, monster, shop or chest data (it may come from Farming, Hunting, Ranching or quests).</p>'}
+      <h3>Used in</h3>
+      ${use.length ? `<ul class="small">${use.slice(0, 40).map(x => `<li>${x}</li>`).join('')}${use.length > 40 ? `<li class="muted">and ${use.length - 40} more</li>` : ''}</ul>` : '<p class="muted small">No recipe, shop purchase or upgrade uses it.</p>'}
+    </div></div>`;
+}
+function enemyDetail(e) {
+  const rows = [];
+  for (const f of e.fixedItems) rows.push({ item: f.item, qty: (f.min + f.max) / 2, range: f.min === f.max ? fmt(f.min) : `${fmt(f.min)}–${fmt(f.max)}`, chance: 1 });
+  for (const t of e.tables) { const W = t.table.reduce((x, r) => x + r.w, 0); for (const r of t.table) if (W) rows.push({ item: r.item, qty: (r.min + r.max) / 2, range: r.min === r.max ? fmt(r.min) : `${fmt(r.min)}–${fmt(r.max)}`, chance: t.chance * r.w / W }); }
+  rows.sort((a, b) => b.chance - a.chance);
+  const val = rows.reduce((t, r) => t + r.chance * r.qty * itemValue(r.item).gold, 0) + (e.gold ? (e.gold[0] + e.gold[1]) / 2 : 0);
+  const stats = Object.entries(e.stats).filter(([, x]) => x);
+  return `<div class="row"><div class="col">
+      <p class="small">${e.element ? 'Element: <b>' + human(e.element) + '</b> · ' : ''}${e.stances.length ? 'Stance: ' + e.stances.map(human).join(', ') : ''}${e.passives.length ? ' · Passives: ' + e.passives.map(human).join(', ') : ''}</p>
+      <table><tbody>${stats.map(([k, x]) => `<tr><td>${human(k)}</td><td class="n">${k === 'AttackInterval' ? (x / 1000).toFixed(1) + ' s' : fmt(x)}</td></tr>`).join('')}</tbody></table>
+    </div>
+    <div class="col">
+      <h3 style="margin-top:0">Drops per kill</h3>
+      <p class="small">${e.gold ? `${fmt(e.gold[0])}–${fmt(e.gold[1])} gold · ` : ''}worth about <b>${fmt(val)}</b> gold per kill at sell prices</p>
+      ${rows.length ? `<table><thead><tr><th>Item</th><th class="n">Quantity</th><th class="n">Chance</th><th class="n">Sells for</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${itemName(r.item)}</td><td class="n">${r.range || fmt(r.qty)}</td><td class="n">${chanceText(r.chance)}</td><td class="n">${fmt(GD.prices[r.item] || 0)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">No item drops.</p>'}
+    </div></div>`;
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('tr.db-row');
+  if (r) { dbState.open = dbState.open === r.dataset.db ? null : r.dataset.db; renderDb(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.name === 'dbView') { dbState.view = e.target.value; dbState.kind = ''; dbState.open = null; renderDb(); }
+  else if (e.target.id === 'dbKind') { dbState.kind = e.target.value; renderDb(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'dbQ') return;
+  dbState.q = e.target.value;
+  const at = e.target.selectionStart;
+  renderDb();
+  const q = document.getElementById('dbQ'); q.focus(); q.setSelectionRange(at, at);
+});
+
+// ---------- Combat simulator ----------
+// Expected values from the game's combat rules (GamesByMalcs.Melvor2.dll):
+//  accuracy / evasion rating = floor((level + 9) * (bonus + 64)), levels weighted by the style's ratios;
+//  hit chance = acc >= eva ? 1 - eva / 2acc : acc / 2eva;
+//  melee/ranged max hit = floor(22 + L + (L + 17) * strength bonus / 64), magic = floor(spell max hit * (1 + damage bonus) * (1 + (L + 1) / 200));
+//  a hit rolls min..max, times (1 - resistance), resistance = protection / (power + protection) capped at 70%,
+//  minus armour until a hit at least as big as the armour breaks it; at least 1.
+//  XP = per damage (by stance) * damage to health, plus per damage * 4 * armour on a kill. Enemies respawn after 3 s.
+const simState = { stance: null, spell: null, food: null, area: '', sort: 'xph', open: null };
+const SIM_LEVELS = ['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Magic', 'Prayer'];
+const simById = (arr, id) => arr.find(x => x.id === id);
+const lvlOf = (ratios, lv) => ratios.reduce((t, r) => t + (lv[r.level] || 1) * r.ratio, 0);
+const ratingOf = (L, bonus, dark) => Math.max(Math.floor(Math.floor((L + 9) * ((bonus || 0) + 64)) * (1 - 0.05 * Math.min(20, Math.max(0, dark || 0)))), 1);
+const hitChanceOf = (acc, eva) => clamp01(acc >= eva ? 1 - eva / 2 / acc : acc / 2 / eva);
+function maxHitOf(style, stats, lv) {
+  const m = style.maxHit, L = lvlOf(m.levels, lv);
+  if (m.type === 'StrengthBonus') return Math.floor(22 + L + (L + 17) * (stats[m.str] || 0) / 64);
+  return Math.floor((stats[m.hit] || 0) * (1 + (stats[m.dmg] || 0)) * (1 + (L + 1) / 200));
+}
+const resistOf = (power, prot) => Math.min(0.7, Math.max(0, prot / (Math.max(1, power) + prot)));
+
+function simPlayer() {
+  const D = GD.db, st = save.bonusState || {}, combat = st.combat || {};
+  const gear = (st.equipment || []).filter(id => D.items[id] && D.items[id].eq);
+  const weapon = gear.find(id => D.items[id].eq.type === 'Weapon') || 'DefaultWeapon';
+  const wtype = (D.items[weapon] && D.items[weapon].eq.style) || 'Melee';
+  const allowed = (D.weaponTypes[wtype] || []).length ? D.weaponTypes[wtype] : D.stances.map(s => s.id);
+  // Combat.Player holds every stance, then (weapon type, stance you use with it) pairs
+  const ids = combat.Player || [];
+  let saved = null;
+  for (let i = D.stances.length; i + 1 < ids.length; i += 2) if (ids[i] === wtype) saved = ids[i + 1];
+  if (!simState.stance || !allowed.includes(simState.stance)) simState.stance = saved && allowed.includes(saved) ? saved : allowed[0];
+  const stance = simById(D.stances, simState.stance), style = simById(D.styles, stance.style);
+  const lv = {};
+  for (const k of SIM_LEVELS) lv[k] = (skills.find(s => s.id === k) || {}).level || 1;
+  for (const b of stance.levels) lv[b.level] = (lv[b.level] || 1) + b.v;   // e.g. Block: +3 Defence
+  const stats = {};
+  const add = m => { for (const [k, v] of Object.entries(m || {})) stats[k] = (stats[k] || 0) + v; };
+  for (const id of gear) add(D.items[id].eq.stats);
+  if (weapon === 'DefaultWeapon') add(D.items.DefaultWeapon.eq.stats);
+  let spell = null, spells = [];
+  if (style.spells) {
+    spells = D.spells.filter(s => s.level <= lv.Magic && (s.stats.SpellMaxHit || 0) > 0).sort((a, b) => (b.stats.SpellMaxHit || 0) - (a.stats.SpellMaxHit || 0));
+    const savedSpell = (combat.MagicSpells || []).find(x => spells.some(s => s.id === x));
+    if (!simState.spell || !spells.some(s => s.id === simState.spell)) simState.spell = savedSpell || (spells[0] || {}).id || null;
+    spell = simById(D.spells, simState.spell);
+    if (spell) add(spell.stats);
+  }
+  const foods = Object.keys(D.items).filter(id => D.items[id].heal > 0);
+  const savedFood = (combat.Food || []).find(id => foods.includes(id));
+  if (!simState.food || !foods.includes(simState.food)) simState.food = savedFood || null;
+  return { gear, weapon, wtype, allowed, stance, style, lv, stats, spell, spells, foods,
+    hp: lv.Hitpoints * 10, interval: Math.max(250, Math.floor(stats.AttackInterval || 4000)) };
+}
+// Expected attacks to take `hp` from a target: each attack hits with chance p and rolls min..max.
+function attacksToKill(hp, p, minHit, maxHit, res, armour) {
+  if (!(p > 0)) return Infinity;
+  const raw = []; for (let u = minHit; u <= maxHit; u++) raw.push(u * (1 - res));
+  const dmg = (x, broken) => Math.trunc(Math.max(broken ? x : x - armour, 1));
+  const counts = (broken) => { const c = new Map(); for (const x of raw) { const d = dmg(x, broken); c.set(d, (c.get(d) || 0) + 1); } return [...c]; };
+  const cb = counts(true), n = raw.length;
+  if (hp * cb.length > 4e6) {                        // very long fights: renewal estimate
+    const mu = cb.reduce((t, [d, c]) => t + d * c, 0) / n, m2 = cb.reduce((t, [d, c]) => t + d * d * c, 0) / n;
+    return (hp / mu + m2 / (2 * mu * mu)) / p;
+  }
+  const Eb = new Float64Array(hp + 1);
+  for (let h = 1; h <= hp; h++) { let s = 0; for (const [d, c] of cb) s += c * Eb[Math.max(0, h - d)]; Eb[h] = 1 / p + s / n; }
+  if (!(armour > 0)) return Eb[hp];
+  const cu = counts(false), Eu = new Float64Array(hp + 1);
+  for (let h = 1; h <= hp; h++) { let s = 0; for (const [d, c] of cu) s += c * (d >= armour ? Eb : Eu)[Math.max(0, h - d)]; Eu[h] = 1 / p + s / n; }
+  return Eu[hp];
+}
+function simFight(P, e, area) {
+  const D = GD.db, dark = area ? area.darkness : 0;
+  const eL = { ...e.levels }, eS = e.stats;
+  // you attack
+  const tri = es => D.triangle.find(t => t.player === P.style.id && t.enemy === es) || { maxHit: 0, resist: 0 };
+  const eStances = e.stances.length ? e.stances : ['Stab'];
+  const eStyle0 = simById(D.stances, eStances[0]).style;
+  const acc = ratingOf(lvlOf(P.style.acc, P.lv), P.stats[P.stance.acc], dark);
+  const eva = ratingOf(lvlOf(P.style.eva, eL), eS[P.stance.eva], dark);
+  const p = hitChanceOf(acc, eva);
+  const maxHit = Math.max(1, Math.floor(maxHitOf(P.style, P.stats, P.lv) * (1 + tri(eStyle0).maxHit)));
+  const resE = resistOf(P.stats.Power || 0, eS.Protection || 0);
+  const eHp = (eL.Hitpoints || 1) * 10;
+  const attacks = attacksToKill(eHp, p, 1, maxHit, resE, eS.Armour || 0);
+  const killMs = attacks * P.interval, cycleMs = killMs + 3000;
+  // it attacks you (special attacks count as normal hits)
+  const eInt = Math.max(250, eS.AttackInterval || 3000);
+  let dps = 0, bigHit = 0, eHitAvg = 0;
+  for (const sid of eStances) {
+    const s = simById(D.stances, sid), es = simById(D.styles, s.style);
+    const q = hitChanceOf(ratingOf(lvlOf(es.acc, eL), eS[s.acc], dark), ratingOf(lvlOf(es.eva, P.lv), P.stats[s.eva], dark));
+    const M = Math.max(1, maxHitOf(es, eS, eL));
+    const res = clamp01(resistOf(eS.Power || 0, P.stats.Protection || 0) * (1 + tri(s.style).resist));
+    const arm = P.stats.Armour || 0;
+    const broken = M * (1 - res) >= arm;            // a big enough hit breaks your armour for the fight
+    let sum = 0; for (let u = 1; u <= M; u++) sum += Math.trunc(Math.max(broken ? u * (1 - res) : u * (1 - res) - arm, 1));
+    const avg = sum / M, big = Math.trunc(Math.max(broken ? M * (1 - res) : M * (1 - res) - arm, 1));
+    dps += q * avg / eInt / eStances.length; bigHit = Math.max(bigHit, big); eHitAvg += q / eStances.length;
+  }
+  const takenPerKill = dps * killMs;
+  const perH = 3600000 / cycleMs;
+  const xp = {};
+  for (const g of P.stance.xp) {
+    const m = 1 + bsum('Experience.PercentXPGained', { Component: [g.skill + '.Experience'] });
+    xp[g.skill] = (xp[g.skill] || 0) + g.per * (eHp + 4 * (eS.Armour || 0)) * m * perH;
+  }
+  let drops = (e.gold ? (e.gold[0] + e.gold[1]) / 2 : 0);
+  for (const f of e.fixedItems) drops += (f.min + f.max) / 2 * itemValue(f.item).gold;
+  for (const t of e.tables) { const W = t.table.reduce((x, r) => x + r.w, 0); for (const r of t.table) if (W) drops += t.chance * r.w / W * (r.min + r.max) / 2 * itemValue(r.item).gold; }
+  const heal = simState.food ? GD.db.items[simState.food].heal : 0;
+  const danger = !(eHitAvg > 0) ? 'safe' : bigHit >= P.hp ? 'deadly' : bigHit * 2 >= P.hp ? 'risky' : 'ok';
+  return { e, area, p, acc, eva, maxHit, resE, eHp, attacks, killMs, perH, eHit: eHitAvg, bigHit, takenPerH: takenPerKill * perH,
+    foodPerH: heal ? takenPerKill * perH / heal : null, xp, xph: Object.entries(xp).filter(([k]) => k !== 'Hitpoints').reduce((t, [, v]) => t + v, 0),
+    goldH: drops * perH, danger };
+}
+function renderSim() {
+  const el = document.getElementById('sim');
+  if (!save) return;
+  if (!GD) { el.innerHTML = gdError ? `<div class="err"><b>Could not read the game data.</b><br>${esc(gdError)}</div>` : '<p class="muted">Reading the game data…</p>'; return; }
+  if (!DBX) buildDbIndex();
+  buildPlayerBonuses(); valueCache = null;
+  const D = GD.db, P = simPlayer();
+  const areaList = [...new Set(D.areas.filter(a => a.enemies.length).map(a => a.name))];
+  const rows = [];
+  for (const e of D.enemies) {
+    const areas = DBX.areasOf[e.id] || [];
+    if (simState.area && !areas.some(a => a.name === simState.area)) continue;
+    const area = areas.find(a => a.name === simState.area) || areas[0] || null;
+    rows.push(simFight(P, e, area));
+  }
+  const key = { xph: r => r.xph, gold: r => r.goldH, kills: r => r.perH, hp: r => -(r.e.levels.Hitpoints || 0) }[simState.sort];
+  rows.sort((a, b) => (key(b) || 0) - (key(a) || 0));
+  const dangerTag = d => ({ safe: '<span class="tag">safe</span>', ok: '<span class="tag">ok</span>', risky: '<span class="tag warn">risky</span>', deadly: '<span class="tag bad">can one-hit you</span>' }[d]);
+  const mainSkills = P.stance.xp.map(x => x.skill).filter(s => s !== 'Hitpoints');
+  el.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">Weapon</div><div class="v" style="font-size:18px">${itemName(P.weapon)}</div><div class="s">${human(P.wtype)} · attacks every ${(P.interval / 1000).toFixed(2)} s</div></div>
+      <div class="card"><div class="k">Max hit</div><div class="v">${fmt(maxHitOf(P.style, P.stats, P.lv))}</div><div class="s">${human(P.style.id)}${P.spell ? ' · ' + esc(P.spell.name) : ''}</div></div>
+      <div class="card"><div class="k">Hitpoints</div><div class="v">${fmt(P.hp)}</div><div class="s">protection ${fmt(P.stats.Protection || 0)} · armour ${fmt(P.stats.Armour || 0)}</div></div>
+      <div class="card"><div class="k">Gear</div><div class="v">${P.gear.length}</div><div class="s small">${P.gear.map(itemName).join(', ') || 'nothing equipped'}</div></div>
+    </div>
+    <div class="controls">
+      <label>Stance <select id="sStance" style="width:auto">${P.allowed.map(id => `<option value="${id}" ${id === P.stance.id ? 'selected' : ''}>${esc(simById(D.stances, id).name)}</option>`).join('')}</select></label>
+      ${P.style.spells ? `<label>Spell <select id="sSpell" style="width:auto">${P.spells.map(s => `<option value="${s.id}" ${s.id === simState.spell ? 'selected' : ''}>${esc(s.name)} (max ${s.stats.SpellMaxHit})</option>`).join('') || '<option>none available</option>'}</select></label>` : ''}
+      <label>Food <select id="sFood" style="width:auto"><option value="">none</option>${P.foods.sort((a, b) => D.items[a].heal - D.items[b].heal).map(id => `<option value="${id}" ${id === simState.food ? 'selected' : ''}>${itemName(id)} (heals ${D.items[id].heal})</option>`).join('')}</select></label>
+      <select id="sArea" style="width:auto"><option value="">Every area</option>${areaList.map(a => `<option ${simState.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      <label>Sort <select id="sSort" style="width:auto">${[['xph', 'XP/h'], ['gold', 'Gold/h'], ['kills', 'Kills/h'], ['hp', 'Easiest first']].map(([k, n]) => `<option value="${k}" ${simState.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Monster</th><th>Where</th><th class="n">Kills/h</th><th class="n">${mainSkills.map(human).join(' + ')} XP/h</th><th class="n">Hitpoints XP/h</th><th class="n">Gold/h</th><th class="n">Your hit chance</th><th class="n">Its biggest hit</th><th class="n">Food/h</th><th>Danger</th><th></th></tr></thead>
+      <tbody>${rows.slice(0, 200).map(r => { const open = simState.open === r.e.id; return `<tr class="sim-row ${open ? 'open' : ''}" data-sim="${esc(r.e.id)}" style="cursor:pointer">
+        <td>${esc(r.e.name)}</td><td class="small">${r.area ? esc(r.area.name) + (r.area.dungeon ? ' <span class="tag">dungeon</span>' : '') : '<span class="muted">—</span>'}</td>
+        <td class="n">${isFinite(r.perH) ? nf1.format(r.perH) : '—'}</td><td class="n"><b>${fmt(r.xph)}</b></td><td class="n">${fmt(r.xp.Hitpoints || 0)}</td><td class="n">${fmt(r.goldH)}</td>
+        <td class="n">${pct(r.p)}</td><td class="n">${fmt(r.bigHit)}</td><td class="n">${r.foodPerH != null ? nf1.format(r.foodPerH) : '<span class="muted">' + fmt(r.takenPerH) + ' HP</span>'}</td>
+        <td>${dangerTag(r.danger)}</td><td>${open ? '▴' : '▾'}</td></tr>${open ? `<tr class="plan-detail"><td colspan="11">${simDetail(P, r)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>
+    <p class="muted small">Expected values from the game's combat formulas, with your equipped gear, your levels and the chosen stance. Enemies respawn after 3 s.
+      "Its biggest hit" is after your damage reduction; you have ${fmt(P.hp)} HP. Food/h is the HP you lose per hour divided by what the food heals (HP lost/h when no food is picked).
+      Not included yet: prayers, potions, combat bonuses from gear and Astrology (only the XP bonuses count), enemy special attacks and passives (counted as normal hits), and deaths.</p>`;
+}
+function simDetail(P, r) {
+  const e = r.e;
+  const drops = [];
+  for (const f of e.fixedItems) drops.push({ item: f.item, qty: (f.min + f.max) / 2 });
+  for (const t of e.tables) { const W = t.table.reduce((x, x2) => x + x2.w, 0); for (const x of t.table) if (W) drops.push({ item: x.item, qty: t.chance * x.w / W * (x.min + x.max) / 2 }); }
+  drops.sort((a, b) => b.qty * itemValue(b.item).gold - a.qty * itemValue(a.item).gold);
+  return `<div class="row"><div class="col">
+      <table><tbody>
+        <tr><td>Your accuracy vs its evasion</td><td class="n">${fmt(r.acc)} vs ${fmt(r.eva)} → ${pct(r.p)}</td></tr>
+        <tr><td>Your max hit</td><td class="n">${fmt(r.maxHit)}, ${pct(r.resE)} of it blocked${e.stats.Armour ? `, then ${fmt(e.stats.Armour)} armour` : ''}</td></tr>
+        <tr><td>Its hitpoints</td><td class="n">${fmt(r.eHp)}</td></tr>
+        <tr><td>Attacks to kill</td><td class="n">${nf1.format(r.attacks)} (${(r.killMs / 1000).toFixed(1)} s + 3 s respawn)</td></tr>
+        <tr><td>It hits you</td><td class="n">${pct(r.eHit)} of its attacks, every ${((e.stats.AttackInterval || 3000) / 1000).toFixed(1)} s, up to ${fmt(r.bigHit)}</td></tr>
+        <tr><td>HP you lose per hour</td><td class="n">${fmt(r.takenPerH)}</td></tr>
+        ${Object.entries(r.xp).map(([k, v]) => `<tr><td>${human(k)} XP/h</td><td class="n">${fmt(v)}</td></tr>`).join('')}
+      </tbody></table>
+      ${e.passives.length ? `<p class="muted small">Passives not simulated: ${e.passives.map(human).join(', ')}.</p>` : ''}
+    </div><div class="col">
+      <table><thead><tr><th>Drop</th><th class="n">Per hour</th><th class="n">Gold/h</th></tr></thead><tbody>
+        ${e.gold ? `<tr><td>Gold</td><td class="n">${fmt((e.gold[0] + e.gold[1]) / 2 * r.perH)}</td><td class="n">${fmt((e.gold[0] + e.gold[1]) / 2 * r.perH)}</td></tr>` : ''}
+        ${drops.slice(0, 15).map(d => `<tr><td>${itemName(d.item)}</td><td class="n">${nf2.format(d.qty * r.perH)}</td><td class="n">${fmt(d.qty * r.perH * itemValue(d.item).gold)}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('tr.sim-row');
+  if (r) { simState.open = simState.open === r.dataset.sim ? null : r.dataset.sim; renderSim(); }
+});
+document.addEventListener('change', e => {
+  const m = { sStance: 'stance', sSpell: 'spell', sFood: 'food', sArea: 'area', sSort: 'sort' }[e.target.id];
+  if (m) { simState[m] = e.target.value || null; if (m === 'area' || m === 'sort') simState[m] = e.target.value; renderSim(); }
+});
+
+// ---------- Calculator ----------
+function renderCalc() {
+  if (!calcState.skill || !skills.find(s => s.id === calcState.skill)) calcState.skill = [...skills].sort((a, b) => b.level - a.level)[0].id;
+  const s = skills.find(x => x.id === calcState.skill);
+  if (!calcState.target || calcState.target <= s.level) calcState.target = Math.min(s.level + 1, MAX_LEVEL);
+  document.getElementById('calc').innerHTML = `
+    <div class="row">
+      <div class="col">
+        <h2>Time and actions to a target level</h2>
+        <div class="form">
+          <div><label>Skill</label><select id="cSkill">${[...skills].sort((a, b) => a.id.localeCompare(b.id)).map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${human(x.id)} (${x.level})</option>`).join('')}</select></div>
+          <div><label>Current XP (from save)</label><input id="cXp" value="${fmt(s.xp)}" disabled></div>
+          <div><label>Target level</label><input id="cTarget" type="number" min="2" max="${MAX_LEVEL}" value="${calcState.target}"></div>
+          <div class="radio">
+            <label><input type="radio" name="cMode" value="rate" ${calcState.mode === 'rate' ? 'checked' : ''}> I know my XP per hour</label>
+            <label><input type="radio" name="cMode" value="action" ${calcState.mode === 'action' ? 'checked' : ''}> I know XP per action</label>
+          </div>
+          <div class="m-rate"><label>XP per hour</label><input id="cRate" type="number" min="0" placeholder="${s.rate ? Math.round(s.rate) + ' (your average)' : 'e.g. 25000'}" value="${esc(calcState.rate)}"></div>
+          <div class="m-action"><label>XP per action</label><input id="cXpPer" type="number" min="0" step="any" placeholder="${s.xpPerAction ? nf2.format(s.xpPerAction) + ' (your average)' : 'e.g. 35'}" value="${esc(calcState.xpPer)}"></div>
+          <div class="m-action"><label>Seconds per action</label><input id="cSecPer" type="number" min="0" step="any" placeholder="${s.msPerAction ? nf2.format(s.msPerAction / 1000) + ' (your average)' : 'optional, e.g. 3'}" value="${esc(calcState.secPer)}"></div>
+        </div>
+        <div class="cards" style="margin-top:12px" id="cOut"></div>
+      </div>
+      <div class="col">
+        <h2>${human(s.id)} milestones</h2>
+        <div id="cMilestones"></div>
+      </div>
+    </div>`;
+  const ids = ['cSkill', 'cTarget', 'cRate', 'cXpPer', 'cSecPer'];
+  ids.forEach(id => document.getElementById(id).addEventListener('input', calcInput));
+  document.querySelectorAll('input[name=cMode]').forEach(r => r.addEventListener('change', calcInput));
+  calcCompute();
+}
+function calcInput(e) {
+  if (e.target.id === 'cSkill') { calcState.skill = e.target.value; calcState.target = null; calcState.rate = calcState.xpPer = calcState.secPer = ''; renderCalc(); return; }
+  calcState.target = parseInt(document.getElementById('cTarget').value) || calcState.target;
+  calcState.mode = document.querySelector('input[name=cMode]:checked').value;
+  calcState.rate = document.getElementById('cRate').value;
+  calcState.xpPer = document.getElementById('cXpPer').value;
+  calcState.secPer = document.getElementById('cSecPer').value;
+  calcCompute();
+}
+function calcRate(s) {
+  // returns { xpPerHour, xpPerAction, msPerAction, source }
+  if (calcState.mode === 'action') {
+    const xpPer = parseFloat(calcState.xpPer) || s.xpPerAction;
+    const msPer = calcState.secPer ? parseFloat(calcState.secPer) * 1000 : s.msPerAction;
+    return { xpPerAction: xpPer, msPerAction: msPer, xpPerHour: xpPer && msPer ? xpPer * 3600000 / msPer : null, source: 'action' };
+  }
+  const r = parseFloat(calcState.rate) || s.rate;
+  return { xpPerHour: r, xpPerAction: s.xpPerAction, msPerAction: null, source: calcState.rate ? 'custom' : 'average' };
+}
+function calcCompute() {
+  const s = skills.find(x => x.id === calcState.skill);
+  const tgt = Math.max(2, Math.min(MAX_LEVEL, calcState.target || s.level + 1));
+  const need = Math.max(0, xpFor(tgt) - s.xp);
+  const r = calcRate(s);
+  const ms = r.xpPerHour ? need / r.xpPerHour * 3600000 : null;
+  const actions = r.xpPerAction ? Math.ceil(need / r.xpPerAction) : null;
+  const eta = ms != null ? new Date(Date.now() + ms) : null;
+  const out = [
+    ['XP needed', fmt(need), `level ${s.level} → ${tgt} (${fmt(xpFor(tgt))} XP total)`],
+    ['Actions needed', actions != null ? fmt(actions) : '—', r.xpPerAction ? `at ${nf2.format(r.xpPerAction)} XP each` : (calcState.mode === 'action' ? 'enter XP per action' : 'switch to "XP per action"')],
+    ['Time needed', ms != null ? dur(ms) : '—', r.xpPerHour ? `at ${fmt(r.xpPerHour)} XP/h${r.source === 'average' ? ' (your lifetime average)' : ''}` : 'enter a rate'],
+    ['Done at', eta ? eta.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—', 'if you train non-stop from now'],
+  ];
+  document.getElementById('cOut').innerHTML = out.map(([k, v, sub]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join('');
+  document.querySelectorAll('.m-rate').forEach(e => e.style.display = calcState.mode === 'rate' ? '' : 'none');
+  document.querySelectorAll('.m-action').forEach(e => e.style.display = calcState.mode === 'action' ? '' : 'none');
+
+  const marks = new Set([s.level + 1, s.level + 2, Math.ceil((s.level + 1) / 5) * 5, Math.ceil((s.level + 1) / 10) * 10, 50, 60, 70, 80, 90, 99, 120]);
+  const list = [...marks].filter(l => l > s.level && l <= MAX_LEVEL).sort((a, b) => a - b);
+  document.getElementById('cMilestones').innerHTML = `<table><thead><tr><th>Level</th><th class="n">Total XP</th><th class="n">XP left</th><th class="n">Actions</th><th class="n">Time</th></tr></thead><tbody>
+    ${list.map(l => { const n = xpFor(l) - s.xp; return `<tr><td>${l}</td><td class="n">${fmt(xpFor(l))}</td><td class="n">${fmt(n)}</td><td class="n">${r.xpPerAction ? fmt(Math.ceil(n / r.xpPerAction)) : '—'}</td><td class="n">${r.xpPerHour ? dur(n / r.xpPerHour * 3600000) : '—'}</td></tr>`; }).join('')}
+    </tbody></table><p class="muted small">Uses the same rate as the calculator on the left.</p>`;
+}
+
+// ---------- Priorities ----------
+function renderPrio() {
+  const tips = [];
+  const trained = skills.filter(s => !s.passive);
+  const withRate = trained.filter(s => s.rate && s.level < MAX_LEVEL);
+  const median = [...skills].map(s => s.level).sort((a, b) => a - b)[Math.floor(skills.length / 2)];
+
+  const low = [...skills].filter(s => s.level <= Math.max(15, median - 25)).sort((a, b) => a.level - b.level);
+
+  // 1. quick wins among your main skills (neglected ones get their own card)
+  const quick = withRate.filter(s => !low.includes(s)).sort((a, b) => a.toNext / a.rate - b.toNext / b.rate).slice(0, 6);
+  tips.push(['good', 'Quick level-ups in your main skills', 'These reach their next level soonest at your average rate:',
+    quick.map(s => `<span class="pill">${human(s.id)} ${s.level}→${s.level + 1} · ${dur(s.toNext / s.rate * 3600000)}</span>`).join('')]);
+
+  // 2. neglected skills
+  if (low.length) {
+    const cheap = low.map(s => ({ s, xp10: Math.max(0, xpFor(Math.max(s.level + 1, 10 * Math.ceil((s.level + 1) / 10))) - s.xp) }));
+    tips.push(['warn', 'Neglected skills: the cheapest total-level gains', `Your median skill is level ${median}. These are far below it. Early levels cost very little XP, so they add total level quickly:`,
+      cheap.map(({ s, xp10 }) => `<span class="pill">${human(s.id)} ${s.level} · ${fmt(xp10)} XP to ${10 * Math.ceil((s.level + 1) / 10)}</span>`).join('')]);
+  }
+
+  // 3. how much total level ~ fixed time buys
+  // levels gained in one hour, counting fractions of a level
+  const hourGain = withRate.map(s => {
+    const xp = s.xp + s.rate; let l = s.level;
+    while (l < MAX_LEVEL && xp >= xpFor(l + 1)) l++;
+    const frac = l >= MAX_LEVEL ? 0 : (xp - xpFor(l)) / (xpFor(l + 1) - xpFor(l)) - s.progress;
+    return { s, gain: (l - s.level) + frac };
+  }).sort((a, b) => b.gain - a.gain).slice(0, 6);
+  tips.push(['', 'Most levels for one hour of training', 'Levels gained from one more hour at your average rate:',
+    hourGain.map(({ s, gain }) => `<span class="pill">${human(s.id)} · +${nf1.format(gain)} level${gain >= 1.05 ? 's' : ''}</span>`).join('')]);
+
+  // 4. milestones close by
+  const near = skills.filter(s => { const m = Math.ceil((s.level + 1) / 10) * 10; return m - s.level <= 2 && m <= 99; });
+  if (near.length) tips.push(['good', 'Close to a round-number level', 'Round-number levels often unlock new content. These are 1–2 levels away:',
+    near.map(s => { const m = Math.ceil((s.level + 1) / 10) * 10; return `<span class="pill">${human(s.id)} → ${m} · ${fmt(xpFor(m) - s.xp)} XP${s.rate ? ' · ' + dur((xpFor(m) - s.xp) / s.rate * 3600000) : ''}</span>`; }).join('')]);
+
+  // 5. combat balance
+  const lv = id => (skills.find(s => s.id === id) || { level: 1 }).level;
+  const melee = ['Attack', 'Strength', 'Defence'].map(id => ({ id, l: lv(id) })).sort((a, b) => a.l - b.l);
+  const c = statsOf('Combat').scalars;
+  const combatNotes = [];
+  if (melee[2].l - melee[0].l >= 3) combatNotes.push(`${melee[0].id} (${melee[0].l}) is behind ${melee[2].id} (${melee[2].l}). Training it evens out your melee.`);
+  else combatNotes.push(`Your melee is balanced (Attack ${lv('Attack')}, Strength ${lv('Strength')}, Defence ${lv('Defence')}). ${melee[0].id} is lowest, so train it next.`);
+  if (lv('Ranged') < melee[0].l - 20) combatNotes.push(`Ranged is ${lv('Ranged')}: a whole combat style you haven't used much yet.`);
+  if (lv('Magic') < melee[0].l - 20) combatNotes.push(`Magic is ${lv('Magic')}: untrained. Runecrafting (${lv('Runecrafting')}) supplies its runes.`);
+  if (c.CombatTotalTimesAttacked) { const hitRate = c.CombatTotalTimesHit / c.CombatTotalTimesAttacked; if (hitRate > 0.3) combatNotes.push(`Enemies hit you ${pct(hitRate)} of the time. More Defence or better armour would cut food use.`); }
+  if (c.CombatTotalAttacksMade) { const acc = c.CombatTotalAttacksHit / c.CombatTotalAttacksMade; combatNotes.push(`Your lifetime accuracy is ${pct(acc)}.${acc < 0.8 ? ' Attack levels or a better weapon raise it.' : ''}`); }
+  tips.push(['', 'Combat', '', combatNotes.map(n => `<div>• ${esc(n)}</div>`).join('')]);
+
+  // 6. idle time
+  const cs = statsOf('CharacterStatistics').scalars;
+  if (cs.TotalPlaytime && cs.TotalNothingTime / cs.TotalPlaytime > 0.05)
+    tips.push(['bad', 'Idle time', `${pct(cs.TotalNothingTime / cs.TotalPlaytime)} of your playtime (${dur(cs.TotalNothingTime)}) had nothing running. Queue a long action before you close the game.`, '']);
+
+  document.getElementById('prio').innerHTML = `<p class="muted small" style="margin-top:0">Suggestions are computed only from your save: levels, XP and your own average rates. They don't know about recipes, unlocks or quest requirements, so treat them as hints.</p>` +
+    tips.map(([cls, title, text, extra]) => `<div class="tip ${cls}"><b>${title}</b>${text ? `<div class="muted">${text}</div>` : ''}<div style="margin-top:6px">${extra}</div></div>`).join('');
+}
+
+// ---------- Combat ----------
+function renderCombat() {
+  const st = statsOf('Combat'), c = st.scalars, m = st.maps;
+  const fight = c.CombatTimeSpentFighting || 0, total = c.CombatTotalTimeSpent || 0;
+  const kills = Object.values(m.CombatEnemyKilled || {}).reduce((a, b) => a + b, 0);
+  const cards = [
+    ['Time in combat', dur(total), `fighting ${dur(fight)} · waiting for spawns ${dur(c.CombatTimeSpentSpawning)}`],
+    ['Enemies killed', fmt(kills), total ? `${nf1.format(kills / (total / 3600000))} per hour` : ''],
+    ['Accuracy', pct(c.CombatTotalAttacksHit / c.CombatTotalAttacksMade), `${fmt(c.CombatTotalAttacksHit)} / ${fmt(c.CombatTotalAttacksMade)} attacks hit`],
+    ['Evasion', pct(c.CombatTotalAttacksEvaded / c.CombatTotalTimesAttacked), `${fmt(c.CombatTotalAttacksEvaded)} of ${fmt(c.CombatTotalTimesAttacked)} enemy attacks`],
+    ['Damage dealt', fmt(c.CombatTotalDamageDealt), fight ? `${nf1.format(c.CombatTotalDamageDealt / (fight / 1000))} per second fighting` : ''],
+    ['Damage taken', fmt(c.CombatTotalDamageTaken), `${fmt(c.CombatTotalDamageNegatedByArmour)} blocked by armour`],
+    ['Deaths', fmt(c.CombatPlayerDeaths), ''],
+    ...Object.entries(m.CombatCurrencyGained || {}).map(([k, v]) => [human(k) + ' from combat', fmt(v), total ? `${fmt(v / (total / 3600000))} per hour` : '']),
+  ];
+  const lvls = COMBAT.map(id => skills.find(s => s.id === id)).filter(Boolean);
+
+  const enemies = Object.keys({ ...(m.CombatEncounteredEnemy || {}), ...(m.CombatEnemyKilled || {}) }).map(id => ({
+    id, kills: (m.CombatEnemyKilled || {})[id] || 0, dealt: (m.CombatDamageDealtToEnemy || {})[id] || 0,
+    taken: (m.CombatDamageTakenFromEnemy || {})[id] || 0, deaths: (m.CombatKilledByEnemy || {})[id] || 0,
+    hit: (m.CombatEnemyHit || {})[id] || 0, miss: (m.CombatEnemyMissed || {})[id] || 0,
+    hitBy: (m.CombatHitByEnemy || {})[id] || 0, evaded: (m.CombatEvadedEnemy || {})[id] || 0,
+  })).sort((a, b) => b.kills - a.kills);
+
+  const weapons = Object.keys(m.CombatAttacksMadeWithItem || {}).map(id => ({
+    id, attacks: m.CombatAttacksMadeWithItem[id], hits: (m.CombatAttacksHitWithItem || {})[id] || 0,
+    dmg: (m.CombatDamageDealtWithItem || {})[id] || 0, kills: (m.CombatEnemiesKilledWithItem || {})[id] || 0,
+  })).sort((a, b) => b.dmg - a.dmg);
+
+  const styles = Object.keys(m.CombatAttacksMadeWithCombatStyle || {}).map(id => ({
+    id, attacks: m.CombatAttacksMadeWithCombatStyle[id], hits: (m.CombatAttacksHitWithCombatStyle || {})[id] || 0,
+    dmg: (m.CombatDamageDealtWithCombatStyle || {})[id] || 0,
+  }));
+
+  document.getElementById('combat').innerHTML = `
+    <h2>Combat skills</h2>
+    <div class="skills">${lvls.map(s => `<div class="sk" data-skill="${esc(s.id)}"><div class="top"><span>${human(s.id)}</span><span class="lv">${s.level}</span></div><div class="bar"><i style="width:${(s.progress * 100).toFixed(1)}%"></i></div><div class="muted small" style="margin-top:4px">${fmt(s.toNext)} XP to ${s.level + 1}</div></div>`).join('')}</div>
+    <h2>Performance</h2>
+    <div class="cards">${cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('')}</div>
+    <h2>Enemies</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>Enemy</th><th class="n">Kills</th><th class="n">Your accuracy</th><th class="n">Their hit rate</th><th class="n">Dmg dealt</th><th class="n">Dmg taken</th><th class="n">Dmg taken / kill</th><th class="n">Killed you</th></tr></thead><tbody>
+    ${enemies.map(e => `<tr><td>${human(e.id)}</td><td class="n">${fmt(e.kills)}</td><td class="n">${pct(e.hit / (e.hit + e.miss))}</td><td class="n">${pct(e.hitBy / (e.hitBy + e.evaded))}</td><td class="n">${fmt(e.dealt)}</td><td class="n">${fmt(e.taken)}</td><td class="n">${e.kills ? nf1.format(e.taken / e.kills) : '—'}</td><td class="n">${e.deaths ? fmt(e.deaths) : ''}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="grid2">
+      <div><h2>Weapons and ammo</h2><div class="tbl-wrap"><table><thead><tr><th>Item</th><th class="n">Attacks</th><th class="n">Accuracy</th><th class="n">Damage</th><th class="n">Dmg / attack</th><th class="n">Kills</th></tr></thead><tbody>
+        ${weapons.map(w => `<tr><td>${human(w.id)}</td><td class="n">${fmt(w.attacks)}</td><td class="n">${pct(w.hits / w.attacks)}</td><td class="n">${fmt(w.dmg)}</td><td class="n">${nf1.format(w.dmg / w.attacks)}</td><td class="n">${fmt(w.kills)}</td></tr>`).join('')}
+      </tbody></table></div></div>
+      <div><h2>Combat styles</h2><div class="tbl-wrap"><table><thead><tr><th>Style</th><th class="n">Attacks</th><th class="n">Accuracy</th><th class="n">Damage</th><th class="n">Dmg / attack</th></tr></thead><tbody>
+        ${styles.map(w => `<tr><td>${human(w.id)}</td><td class="n">${fmt(w.attacks)}</td><td class="n">${pct(w.hits / w.attacks)}</td><td class="n">${fmt(w.dmg)}</td><td class="n">${nf1.format(w.dmg / w.attacks)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <h2>Food eaten</h2><div class="tbl-wrap"><table><thead><tr><th>Food</th><th class="n">Eaten</th><th class="n">HP healed</th></tr></thead><tbody>
+        ${Object.entries(m.CombatFoodItemEaten || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${human(k)}</td><td class="n">${fmt(v)}</td><td class="n">${fmt((m.CombatHitpointsGainedFromItem || {})[k])}</td></tr>`).join('')}
+      </tbody></table></div></div>
+    </div>`;
+}
+
+// ---------- Statistics ----------
+let statComp = null, statFilter = '';
+function renderStats() {
+  const comps = Object.keys(save.statistics || {});
+  if (!statComp || !comps.includes(statComp)) statComp = comps.includes('CharacterStatistics') ? 'CharacterStatistics' : comps[0];
+  document.getElementById('stats').innerHTML = `
+    <div class="row" style="align-items:flex-end">
+      <div style="width:240px"><label>Section</label><select id="sComp">${comps.map(c => `<option value="${esc(c)}" ${c === statComp ? 'selected' : ''}>${human(c)}</option>`).join('')}</select></div>
+      <div class="search" style="flex:1"><label>Filter</label><input id="sFilter" placeholder="e.g. log, golbin, time" value="${esc(statFilter)}"></div>
+    </div>
+    <div id="sBody" style="margin-top:14px"></div>`;
+  document.getElementById('sComp').addEventListener('change', e => { statComp = e.target.value; renderStatsBody(); });
+  document.getElementById('sFilter').addEventListener('input', e => { statFilter = e.target.value; renderStatsBody(); });
+  renderStatsBody();
+}
+function renderStatsBody() {
+  const st = statsOf(statComp), f = statFilter.toLowerCase();
+  const strip = n => n.startsWith(statComp) ? n.slice(statComp.length) : n;
+  const show = (v, name) => /Time|Playtime/.test(name) && !/Times/.test(name) && v > 1000 ? dur(v) : (/Date$/.test(name) ? new Date(v > 1e15 ? (v - 621355968000000000) / 10000 : v).toLocaleString() : (Number.isInteger(v) ? fmt(v) : nf2.format(v)));
+  const sc = Object.entries(st.scalars).filter(([k]) => !f || k.toLowerCase().includes(f));
+  let html = '';
+  if (sc.length) html += `<table><tbody>${sc.map(([k, v]) => `<tr><td>${human(strip(k))}</td><td class="n">${show(v, k)}</td></tr>`).join('')}</tbody></table>`;
+  const maps = Object.entries(st.maps).map(([name, map]) => [name, Object.entries(map).filter(([k]) => !f || k.toLowerCase().includes(f) || name.toLowerCase().includes(f))]).filter(([, e]) => e.length);
+  html += `<div class="grid2" style="margin-top:16px">${maps.map(([name, entries]) => `<div><h2>${human(strip(name))} <span class="muted small">(${entries.length})</span></h2>
+    <div class="tbl-wrap"><table><tbody>${entries.sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${human(k)}</td><td class="n">${show(v, name)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}</div>`;
+  document.getElementById('sBody').innerHTML = html || '<p class="muted">Nothing matches.</p>';
+}
+
+// ---------- wiring ----------
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  showTab(b.dataset.t);
+});
+function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  document.querySelectorAll('main section').forEach(x => x.classList.toggle('on', x.id === t));
+}
+document.addEventListener('click', e => {
+  const th = e.target.closest('#skills th[data-sort]');
+  if (th) { const k = th.dataset.sort; skillSort = { key: k, dir: skillSort.key === k ? -skillSort.dir : (k === 'id' ? 1 : -1) }; renderSkills(); return; }
+  const sk = e.target.closest('[data-skill]');
+  if (sk) { calcState.skill = sk.dataset.skill; calcState.target = null; calcState.rate = calcState.xpPer = calcState.secPer = ''; renderCalc(); showTab('calc'); }
+});
+document.getElementById('reload').addEventListener('click', () => { save = null; load(); });
+document.getElementById('saveSel').addEventListener('change', e => { selectedFile = e.target.value; save = null; load(); });
+load();
+loadGameData();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

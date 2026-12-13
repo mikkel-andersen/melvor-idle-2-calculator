@@ -1,0 +1,13 @@
+# Build output (contains local machine paths)
+bin/
+obj/
+app/
+*.pdb
+*.exe
+*.user
+.vs/
+.vscode/
+.idea/
+
+# Game saves - never commit
+*.sav
