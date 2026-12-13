@@ -1,6 +1,17 @@
 # Melvor Idle 2 Calculator
 
-Double-click `app\MelvorCalc.exe`. It finds your newest save under
+## Download
+
+Get `MelvorCalc.exe` from the [latest release](https://github.com/mikkel-andersen/melvor-idle-2-calculator/releases/latest).
+It runs on 64-bit Windows 10/11 and needs no .NET install. The exe isn't signed, so Windows SmartScreen
+may warn the first time: click **More info → Run anyway**.
+
+To build it yourself (needs the .NET 10 SDK):
+`dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o app`
+
+## Usage
+
+Double-click `MelvorCalc.exe`. It finds your newest save under
 `%APPDATA%\Games By Malcs\Melvor Idle 2\steam\<id>\saves\*.sav`, then opens
 http://localhost:5178/ in your browser. The page re-reads the save every 30 seconds,
 so it keeps up while the game is running. Close the console window to stop it.
